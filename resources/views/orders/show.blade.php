@@ -169,7 +169,7 @@
     @else
         <section class="rounded-xl border bg-white p-5">
             <h2 class="font-bold">Beri ulasan</h2>
-            <form method="POST" action="{{ route('orders.review.store', $order) }}" class="mt-3 space-y-3">
+            <form method="POST" action="{{ route('orders.review.store', $order) }}" enctype="multipart/form-data" class="mt-3 space-y-3">
                 @csrf
                 <div>
                     <label class="block text-sm">Rating</label>
