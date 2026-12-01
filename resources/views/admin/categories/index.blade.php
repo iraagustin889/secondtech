@@ -1,9 +1,10 @@
-{{-- Pakai layout yang sama dengan halaman lain --}}
-@extends('layouts.app')
+@extends('layouts.admin')
+
+@section('title', 'Kelola Kategori')
+@section('heading', 'Kelola Kategori')
 
 @section('content')
-<div class="max-w-3xl mx-auto p-6">
-    <h1 class="text-2xl font-bold mb-4">Kelola Kategori</h1>
+<div class="max-w-4xl">
 
     {{-- Pesan sukses setelah tambah/ubah status --}}
     @if (session('success'))
@@ -26,47 +27,53 @@
         @csrf
         <input type="text" name="name" value="{{ old('name') }}"
                placeholder="Nama kategori baru"
-               class="flex-1 border rounded px-3 py-2">
-        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded">
+               class="flex-1 border rounded px-3 py-2 bg-white">
+        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
             Tambah
         </button>
     </form>
 
     {{-- Tabel daftar kategori --}}
-    <table class="w-full border text-left">
-        <thead class="bg-gray-100">
-            <tr>
-                <th class="p-2">Nama</th>
-                <th class="p-2">Jumlah Produk</th>
-                <th class="p-2">Status</th>
-                <th class="p-2">Aksi</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach ($categories as $category)
-                <tr class="border-t">
-                    <td class="p-2">{{ $category->name }}</td>
-                    <td class="p-2">{{ $category->products_count }}</td>
-                    <td class="p-2">
-                        @if ($category->is_active)
-                            <span class="text-green-700">Aktif</span>
-                        @else
-                            <span class="text-red-700">Nonaktif</span>
-                        @endif
-                    </td>
-                    <td class="p-2">
-                        {{-- Form kecil untuk ubah status (pakai PATCH) --}}
-                        <form method="POST" action="{{ route('admin.categories.toggle', $category) }}">
-                            @csrf
-                            @method('PATCH')
-                            <button type="submit" class="text-blue-600 underline">
-                                {{ $category->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                            </button>
-                        </form>
-                    </td>
+    <div class="overflow-x-auto rounded-lg border bg-white shadow-sm">
+        <table class="w-full text-left">
+            <thead class="bg-gray-100">
+                <tr>
+                    <th class="p-3">Nama</th>
+                    <th class="p-3">Jumlah Produk</th>
+                    <th class="p-3">Status</th>
+                    <th class="p-3">Aksi</th>
                 </tr>
-            @endforeach
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @forelse ($categories as $category)
+                    <tr class="border-t">
+                        <td class="p-3">{{ $category->name }}</td>
+                        <td class="p-3">{{ $category->products_count }}</td>
+                        <td class="p-3">
+                            @if ($category->is_active)
+                                <span class="text-green-700">Aktif</span>
+                            @else
+                                <span class="text-red-700">Nonaktif</span>
+                            @endif
+                        </td>
+                        <td class="p-3">
+                            {{-- Form kecil untuk ubah status (pakai PATCH) --}}
+                            <form method="POST" action="{{ route('admin.categories.toggle', $category) }}">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="text-blue-600 underline">
+                                    {{ $category->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="p-6 text-center text-gray-500">Belum ada kategori.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </div>
 @endsection
