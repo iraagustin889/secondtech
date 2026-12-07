@@ -85,6 +85,7 @@ Route::middleware(['auth', DenyAdmin::class])->group(function () {
     Route::post('/orders/{order}/refund-requests', [RefundRequestController::class, 'store'])->name('orders.refund-requests.store');
     Route::post('/orders/{order}/payment', [PaymentController::class, 'submit'])->name('orders.payment.submit');
     Route::post('/orders/{order}/payment/gateway', [PaymentController::class, 'startGateway'])->name('orders.payment.gateway');
+    Route::post('/orders/{order}/payment/sync', [PaymentController::class, 'syncGatewayStatus'])->name('orders.payment.sync');
     Route::post('/orders/{order}/cod-confirmation', [OrderHistoryController::class, 'confirmCod'])->name('orders.cod.confirm');
     Route::get('/orders/{order}/tracking', [OrderHistoryController::class, 'tracking'])->name('orders.tracking');
     Route::post('/orders/{order}/received', OrderReceiptController::class)->name('orders.received');

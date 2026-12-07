@@ -102,6 +102,60 @@ class PaymentController extends Controller
         return redirect()->away($transaction['redirect_url']);
     }
 
+    public function syncGatewayStatus(Order $order, MidtransGateway $midtrans): RedirectResponse
+    {
+        Gate::authorize('submitPayment', $order);
+
+        $payment = $order->payment;
+
+        if ($payment?->method !== 'qris' || $payment->gateway !== 'midtrans') {
+            return back()->with('error', 'Pesanan ini belum memiliki transaksi QRIS Midtrans yang dapat dicek.');
+        }
+
+        try {
+            $payload = $midtrans->transactionStatus($payment);
+        } catch (PaymentGatewayException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
+
+        if (number_format((float) $order->total, 2, '.', '') !== number_format((float) ($payload['gross_amount'] ?? 0), 2, '.', '')) {
+            return back()->with('error', 'Nominal dari Midtrans tidak sesuai dengan total pesanan.');
+        }
+
+        $gatewayData = [
+            'gateway_transaction_id' => $payload['transaction_id'] ?? null,
+            'gateway_response' => Arr::only($payload, [
+                'transaction_status',
+                'transaction_id',
+                'payment_type',
+                'status_code',
+                'gross_amount',
+                'settlement_time',
+                'fraud_status',
+            ]),
+        ];
+
+        if (! $midtrans->isSuccessful($payload)) {
+            $payment->update($gatewayData);
+
+            return back()->with('error', 'Pembayaran QRIS belum berhasil di Midtrans. Selesaikan pembayaran Sandbox terlebih dahulu, lalu cek kembali.');
+        }
+
+        try {
+            $this->markAsPaid(
+                $order,
+                PaymentStatus::Pending,
+                null,
+                (string) ($payload['transaction_id'] ?? $payment->gateway_order_id),
+                $gatewayData,
+            );
+        } catch (HttpException) {
+            return back()->with('error', 'Status pesanan sudah berubah. Muat ulang halaman untuk melihat status terbaru.');
+        }
+
+        return to_route('orders.show', $order)->with('success', 'Pembayaran QRIS berhasil diverifikasi langsung dari Midtrans.');
+    }
+
     public function midtransNotification(Request $request, MidtransGateway $midtrans): JsonResponse
     {
         $payload = $request->json()->all();

@@ -110,6 +110,61 @@ class MidtransPaymentGatewayTest extends TestCase
         $this->assertDatabaseHas('payments', ['id' => $payment->id, 'status' => PaymentStatus::Pending->value]);
     }
 
+    public function test_buyer_can_sync_successful_qris_status_directly_from_midtrans(): void
+    {
+        [$buyer, $order, $payment] = $this->makePendingOrder('qris');
+        $payment->update([
+            'gateway' => 'midtrans',
+            'gateway_order_id' => 'ST-ORDER-SYNC',
+        ]);
+        Http::fake([
+            'https://api.sandbox.midtrans.com/v2/ST-ORDER-SYNC/status' => Http::response([
+                'transaction_status' => 'settlement',
+                'transaction_id' => 'midtrans-transaction-sync',
+                'payment_type' => 'qris',
+                'status_code' => '200',
+                'gross_amount' => number_format((float) $order->total, 2, '.', ''),
+                'settlement_time' => now()->toDateTimeString(),
+            ]),
+        ]);
+
+        $this->actingAs($buyer)
+            ->post(route('orders.payment.sync', $order))
+            ->assertRedirectToRoute('orders.show', $order)
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('payments', [
+            'id' => $payment->id,
+            'status' => PaymentStatus::Paid->value,
+            'gateway_transaction_id' => 'midtrans-transaction-sync',
+        ]);
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => OrderStatus::Paid->value]);
+    }
+
+    public function test_buyer_is_told_when_midtrans_rejects_the_server_key_during_status_sync(): void
+    {
+        [$buyer, $order, $payment] = $this->makePendingOrder('qris');
+        $payment->update([
+            'gateway' => 'midtrans',
+            'gateway_order_id' => 'ST-ORDER-KEY-ERROR',
+        ]);
+        Http::fake([
+            'https://api.sandbox.midtrans.com/v2/ST-ORDER-KEY-ERROR/status' => Http::response([
+                'error' => 'Access denied',
+            ], 403),
+        ]);
+
+        $this->actingAs($buyer)
+            ->post(route('orders.payment.sync', $order))
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Midtrans menolak Server Key. Salin ulang Server Key yang sesuai dengan mode Sandbox/Production, lalu jalankan php artisan config:clear.');
+
+        $this->assertDatabaseHas('payments', [
+            'id' => $payment->id,
+            'status' => PaymentStatus::Pending->value,
+        ]);
+    }
+
     public function test_midtrans_refund_is_sent_using_the_provider_transaction_id(): void
     {
         [, $order, $payment] = $this->makePendingOrder('qris');

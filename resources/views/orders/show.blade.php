@@ -86,6 +86,13 @@
                         @csrf
                         <button class="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white">{{ $order->payment?->gateway_redirect_url ? 'Lanjutkan pembayaran QRIS' : 'Tampilkan QRIS' }}</button>
                     </form>
+                    @if ($order->payment?->gateway === 'midtrans' && $order->payment?->gateway_order_id)
+                        <form method="POST" action="{{ route('orders.payment.sync', $order) }}" class="mt-2">
+                            @csrf
+                            <button class="w-full rounded border border-blue-600 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50">Saya sudah bayar — cek status Midtrans</button>
+                        </form>
+                        <p class="mt-2 text-xs text-gray-500">Gunakan setelah menyelesaikan QRIS Sandbox. Ini mengecek Midtrans langsung bila webhook localhost belum tersedia.</p>
+                    @endif
                 </section>
             @elseif ($viewerIsBuyer && $order->status->value === 'pending_payment' && $order->payment?->method === 'qris')
                 <section class="rounded-xl border border-amber-200 bg-amber-50 p-5">

@@ -80,6 +80,46 @@ class MidtransGateway
     }
 
     /**
+     * Mengambil status transaksi langsung dari Midtrans. Ini menjadi fallback
+     * ketika aplikasi masih berjalan di localhost dan webhook belum memakai
+     * URL HTTPS publik.
+     *
+     * @return array<string, mixed>
+     */
+    public function transactionStatus(Payment $payment): array
+    {
+        $serverKey = (string) config('services.midtrans.server_key');
+        $gatewayOrderId = $payment->gateway_order_id;
+
+        if ($payment->gateway !== 'midtrans' || blank($serverKey) || blank($gatewayOrderId)) {
+            throw new PaymentGatewayException('Data transaksi QRIS Midtrans belum lengkap. Buat ulang pembayaran QRIS terlebih dahulu.');
+        }
+
+        try {
+            $response = Http::withBasicAuth($serverKey, '')
+                ->acceptJson()
+                ->contentType('application/json')
+                ->connectTimeout(5)
+                ->timeout(15)
+                ->get($this->apiUrl().'/v2/'.rawurlencode($gatewayOrderId).'/status');
+        } catch (ConnectionException) {
+            throw new PaymentGatewayException('Status pembayaran belum dapat dihubungi. Periksa koneksi lalu coba lagi.');
+        }
+
+        $payload = $response->json();
+
+        if (in_array($response->status(), [401, 403], true)) {
+            throw new PaymentGatewayException('Midtrans menolak Server Key. Salin ulang Server Key yang sesuai dengan mode Sandbox/Production, lalu jalankan php artisan config:clear.');
+        }
+
+        if (! $response->successful() || ! is_array($payload)) {
+            throw new PaymentGatewayException((string) data_get($payload, 'status_message', 'Status pembayaran Midtrans belum dapat diperoleh.'));
+        }
+
+        return $payload;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function refund(Payment $payment, int $amount, string $reason, string $refundKey): array
