@@ -5,7 +5,10 @@
 @section('content')
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div><h1 class="text-2xl font-bold">Pesanan Saya</h1><p class="mt-1 text-gray-600">Daftar produk yang Anda beli, beserta status pembayaran dan pengirimannya.</p></div>
-        <a href="{{ route('catalog.index') }}" class="rounded border px-4 py-2">Belanja lagi</a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('reviews.index') }}" class="rounded border border-blue-200 px-4 py-2 text-blue-700 hover:bg-blue-50">Ulasan Saya</a>
+            <a href="{{ route('catalog.index') }}" class="rounded border px-4 py-2">Belanja lagi</a>
+        </div>
     </div>
 
     <form method="GET" action="{{ route('orders.index') }}" class="mb-6 flex flex-wrap items-end gap-2">

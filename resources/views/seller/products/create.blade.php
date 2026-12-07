@@ -84,11 +84,12 @@
                    class="w-full border rounded px-3 py-2">
         </div>
 
-                {{-- Foto produk (opsional) --}}
+        {{-- Foto produk --}}
         <div>
-            <label class="block mb-1 font-medium">Foto produk (opsional, maks 2 MB)</label>
-            <input type="file" name="image" accept="image/*"
+            <label class="block mb-1 font-medium">Foto produk (maksimal 5 foto)</label>
+            <input type="file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple
                    class="w-full border rounded px-3 py-2">
+            <p class="mt-1 text-sm text-gray-500">Tambahkan foto detail dari beberapa sisi. Maksimal 4 MB per foto.</p>
         </div>
 
         {{-- Deskripsi --}}

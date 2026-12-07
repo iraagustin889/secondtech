@@ -5,7 +5,11 @@
 @section('content')
     <a href="{{ route('products.index') }}" class="text-sm text-blue-600 hover:underline">&larr; Kembali ke katalog</a>
 
-    @if ($product->status !== 'active')
+    @if ($product->status === 'sold')
+        <div class="mt-3 rounded border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+            Produk ini telah terjual. Detail dan ulasan pembeli tetap tersedia sebagai riwayat marketplace.
+        </div>
+    @elseif ($product->status !== 'active')
         <div class="mt-3 p-3 bg-yellow-50 text-yellow-800 text-sm rounded border border-yellow-200">
             Produk ini tidak tampil di katalog (status: {{ $product->status }}). Hanya Anda yang bisa melihat halaman ini.
         </div>
@@ -13,6 +17,7 @@
 
     <div class="mt-4 grid gap-6 md:grid-cols-2">
         {{-- Foto --}}
+        <div class="space-y-3">
         <div class="bg-white border rounded overflow-hidden">
             @if ($product->image)
                 <img src="{{ asset('storage/' . $product->image) }}" alt="{{ $product->name }}"
@@ -34,6 +39,16 @@
                     <span class="mt-3 text-sm font-medium text-gray-600">Foto produk belum ditambahkan penjual</span>
                 </div>
             @endif
+        </div>
+        @if ($product->images->isNotEmpty())
+            <div class="grid grid-cols-5 gap-2">
+                @foreach ($product->images as $image)
+                    <a href="{{ $image->url() }}" target="_blank" rel="noopener" class="overflow-hidden rounded border bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <img src="{{ $image->url() }}" alt="Foto {{ $loop->iteration }} {{ $product->name }}" class="h-16 w-full object-cover sm:h-20">
+                    </a>
+                @endforeach
+            </div>
+        @endif
         </div>
 
         {{-- Info utama --}}

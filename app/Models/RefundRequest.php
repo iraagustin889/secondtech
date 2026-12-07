@@ -13,6 +13,7 @@ class RefundRequest extends Model
         'buyer_id',
         'reason',
         'description',
+        'evidence_path',
         'status',
         'previous_order_status',
         'resolution_note',

@@ -14,6 +14,8 @@ use App\Models\Product;
 use App\Models\Shipping;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class RefundRequestControllerTest extends TestCase
@@ -43,6 +45,22 @@ class RefundRequestControllerTest extends TestCase
         $this->assertDatabaseHas('payments', ['order_id' => $order->id, 'status' => PaymentStatus::Refunded->value]);
         $this->assertDatabaseHas('shippings', ['order_id' => $order->id, 'status' => ShippingStatus::Returned->value]);
         $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 1, 'status' => 'active']);
+    }
+
+    public function test_buyer_can_attach_photo_evidence_to_a_return_request(): void
+    {
+        Storage::fake('public');
+        [$buyer, , , $order] = $this->makeShippedOrder();
+
+        $this->actingAs($buyer)->post(route('orders.refund-requests.store', $order), [
+            'reason' => 'Barang rusak',
+            'description' => 'Barang diterima dengan kerusakan yang terlihat pada bagian layar.',
+            'evidence' => UploadedFile::fake()->image('kerusakan.jpg'),
+        ])->assertRedirectToRoute('orders.show', $order);
+
+        $path = (string) $order->refundRequest()->value('evidence_path');
+        $this->assertNotSame('', $path);
+        Storage::disk('public')->assertExists($path);
     }
 
     /** @return array{0: User, 1: User, 2: Product, 3: Order} */

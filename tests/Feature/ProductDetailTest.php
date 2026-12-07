@@ -68,6 +68,16 @@ class ProductDetailTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_sold_product_detail_remains_available_for_review_history(): void
+    {
+        $product = $this->makeProduct(['status' => 'sold', 'stock' => 0]);
+
+        $this->get(route('products.show', $product))
+            ->assertOk()
+            ->assertSee('Produk ini telah terjual')
+            ->assertSee('Ulasan Pembeli');
+    }
+
     public function test_owner_can_view_own_hidden_product(): void
     {
         $product = $this->makeProduct(['status' => 'hidden']);

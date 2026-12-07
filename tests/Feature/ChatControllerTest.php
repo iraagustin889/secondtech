@@ -10,6 +10,7 @@ use App\Models\Message;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Notifications\NewChatMessageNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -58,6 +59,11 @@ class ChatControllerTest extends TestCase
             'conversation_id' => $conversation->id,
             'sender_id' => $buyer->id,
             'body' => 'Apakah barang ini masih tersedia?',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_id' => $seller->id,
+            'notifiable_type' => User::class,
+            'type' => NewChatMessageNotification::class,
         ]);
 
         $this->actingAs($seller)

@@ -12,7 +12,7 @@ Marketplace barang elektronik second-hand berbasis web. Proyek kelompok mata kul
 
 - PHP 8.3 atau lebih baru
 - Composer 2
-- MySQL 8
+- SQLite (bawaan, paling mudah untuk presentasi) atau MySQL 8
 - Node.js 22 LTS (atau lebih baru) dan npm
 - Git
 
@@ -26,7 +26,13 @@ cp .env.example .env        # Windows CMD: copy .env.example .env
 php artisan key:generate
 ```
 
-Buat database kosong bernama `secondtech` di MySQL, lalu atur `.env`:
+Untuk presentasi, gunakan SQLite bawaan (tidak perlu membuat database di aplikasi lain):
+
+```bash
+touch database/database.sqlite
+```
+
+Jika ingin menggunakan MySQL, buat database kosong bernama `secondtech`, lalu atur `.env`:
 
 ```dotenv
 DB_CONNECTION=mysql
@@ -40,9 +46,9 @@ DB_PASSWORD=
 Lanjutkan:
 
 ```bash
+npm install
 php artisan migrate --seed
 php artisan storage:link
-npm install
 ```
 
 ### Ongkir resmi (RajaOngkir)
@@ -75,7 +81,7 @@ https://domain-kamu.com/payments/midtrans/notification
 
 Pada komputer lokal, gunakan tunnel HTTPS saat menguji webhook (misalnya ngrok). Jangan commit Server Key. Status pembayaran hanya diterima setelah signature webhook Midtrans tervalidasi.
 
-Pengembalian dana QRIS/e-wallet yang disetujui admin akan diteruskan ke Refund API Midtrans. Metode yang tidak didukung Midtrans untuk refund (misalnya sebagian virtual account) tetap memerlukan proses pengembalian manual oleh merchant.
+Pengembalian dana QRIS yang disetujui admin akan diteruskan ke Refund API Midtrans.
 
 Untuk mengulang dari awal (data lama dihapus):
 
@@ -98,6 +104,16 @@ php artisan serve
 ```
 
 Buka `http://127.0.0.1:8000`.
+
+### Setelah teman menjalankan `git pull`
+
+Jalankan perintah berikut sekali agar tabel fitur baru (foto refund, galeri produk, dan notifikasi chat) tersedia:
+
+```bash
+php artisan migrate
+php artisan storage:link
+npm run build
+```
 
 ## Akun Demo
 

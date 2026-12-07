@@ -79,15 +79,16 @@
 
         {{-- Foto: tampilkan yang sekarang, upload baru bersifat opsional --}}
         <div>
-            <label class="block mb-1 font-medium">Foto produk (maks 2 MB)</label>
+            <label class="block mb-1 font-medium">Foto produk (maksimal 5 foto tambahan)</label>
             @if ($product->image)
                 <img src="{{ asset('storage/' . $product->image) }}"
                      alt="{{ $product->name }}"
                      class="w-32 h-32 object-cover rounded mb-2">
                 <p class="text-sm text-gray-600 mb-2">Kosongkan kalau tidak ingin mengganti foto.</p>
             @endif
-            <input type="file" name="image" accept="image/*"
+            <input type="file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple
                    class="w-full border rounded px-3 py-2">
+            <p class="mt-1 text-sm text-gray-500">Foto baru akan ditambahkan ke galeri. Maksimal 4 MB per foto.</p>
         </div>
 
         <div>

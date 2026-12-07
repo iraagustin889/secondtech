@@ -5,6 +5,15 @@
 
 @section('content')
 <div class="max-w-4xl">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 class="text-2xl font-bold">Kelola Kategori</h2>
+            <p class="mt-1 text-sm text-gray-600">Tambah dan atur kategori produk marketplace.</p>
+        </div>
+        <a href="{{ route('admin.dashboard') }}" class="rounded border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+            ← Kembali ke Dashboard
+        </a>
+    </div>
 
     {{-- Pesan sukses setelah tambah/ubah status --}}
     @if (session('success'))

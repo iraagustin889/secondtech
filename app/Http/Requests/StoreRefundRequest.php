@@ -20,6 +20,7 @@ class StoreRefundRequest extends FormRequest
         return [
             'reason' => ['required', Rule::in(['Barang tidak sesuai', 'Barang rusak', 'Barang tidak sampai', 'Lainnya'])],
             'description' => ['required', 'string', 'min:10', 'max:1000'],
+            'evidence' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
 }

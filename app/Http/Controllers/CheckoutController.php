@@ -4,16 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateOrderAction;
 use App\Exceptions\OrderUnavailableException;
+use App\Exceptions\ShippingQuoteUnavailableException;
 use App\Http\Requests\StoreCheckoutRequest;
 use App\Models\Product;
 use App\Models\ServiceFeeConfiguration;
+use App\Services\ShippingQuoteService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class CheckoutController extends Controller
 {
-    public function create(Request $request, Product $product): View
+    public function create(Request $request, Product $product, ShippingQuoteService $shippingQuotes): View
     {
         abort_unless($product->isPurchasable(), 404);
         abort_if($product->user_id === $request->user()->id, 403, 'Anda tidak dapat membeli produk milik sendiri.');
@@ -40,6 +43,8 @@ class CheckoutController extends Controller
                     ? rtrim(rtrim(number_format((float) $activeServiceFee->value, 2, ',', '.'), '0'), ',').'%'
                     : 'Nominal')
                 : null,
+            'shippingConfigured' => $shippingQuotes->isConfigured()
+                && filled($product->shipping_origin_id ?: config('services.rajaongkir.default_origin_id')),
         ]);
     }
 
@@ -49,10 +54,47 @@ class CheckoutController extends Controller
 
         try {
             $order = $createOrder->handle($request->user(), $product, $data);
+        } catch (ShippingQuoteUnavailableException $exception) {
+            return back()->withInput()->with('error', $exception->getMessage());
         } catch (OrderUnavailableException $exception) {
             return to_route('catalog.index')->with('error', $exception->getMessage());
         }
 
         return to_route('orders.show', $order)->with('success', 'Pesanan berhasil dibuat.');
+    }
+
+    public function destinations(Request $request, Product $product, ShippingQuoteService $shippingQuotes): JsonResponse
+    {
+        abort_unless($product->isPurchasable(), 404);
+
+        $data = $request->validate(['search' => ['required', 'string', 'min:2', 'max:100']]);
+
+        try {
+            return response()->json(['data' => $shippingQuotes->destinations($data['search'])]);
+        } catch (ShippingQuoteUnavailableException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        }
+    }
+
+    public function quotes(Request $request, Product $product, ShippingQuoteService $shippingQuotes): JsonResponse
+    {
+        abort_unless($product->isPurchasable(), 404);
+
+        $data = $request->validate([
+            'destination_id' => ['required', 'integer', 'min:1'],
+            'destination_name' => ['required', 'string', 'max:255'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        try {
+            return response()->json(['data' => $shippingQuotes->quotes(
+                $product,
+                (int) $data['destination_id'],
+                $data['destination_name'],
+                min((int) $data['quantity'], $product->stock),
+            )]);
+        } catch (ShippingQuoteUnavailableException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        }
     }
 }

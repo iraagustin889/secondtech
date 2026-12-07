@@ -7,6 +7,7 @@ use App\Models\Conversation;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Notifications\NewChatMessageNotification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,6 +89,18 @@ class ChatController extends Controller
             'body' => $request->validated('body'),
         ]);
         $conversation->touch();
+
+        $recipientId = $conversation->buyer_id === $request->user()->id
+            ? $conversation->seller_id
+            : $conversation->buyer_id;
+        $recipient = User::query()->find($recipientId);
+
+        if ($recipient) {
+            $recipient->notify(new NewChatMessageNotification(
+                $conversation->fresh('product'),
+                $request->user(),
+            ));
+        }
 
         return to_route('chats.show', $conversation);
     }

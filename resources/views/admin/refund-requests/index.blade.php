@@ -18,7 +18,7 @@
                     <tr class="align-top">
                         <td class="px-4 py-3"><a class="font-medium text-blue-700 hover:underline" href="{{ route('orders.show', $refundRequest->order) }}">{{ $refundRequest->order->order_number }}</a><p class="mt-1 text-xs text-gray-500">{{ $refundRequest->created_at->format('d M Y H:i') }}</p></td>
                         <td class="px-4 py-3">{{ $refundRequest->buyer->name }}</td>
-                        <td class="max-w-sm px-4 py-3"><p class="font-medium">{{ $refundRequest->reason }}</p><p class="mt-1 whitespace-pre-line text-gray-600">{{ $refundRequest->description }}</p>@if($refundRequest->resolution_note)<p class="mt-2 text-xs text-gray-500">Catatan admin: {{ $refundRequest->resolution_note }}</p>@endif</td>
+                        <td class="max-w-sm px-4 py-3"><p class="font-medium">{{ $refundRequest->reason }}</p><p class="mt-1 whitespace-pre-line text-gray-600">{{ $refundRequest->description }}</p>@if($refundRequest->evidence_path)<a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($refundRequest->evidence_path) }}" target="_blank" rel="noopener" class="mt-2 inline-block text-xs font-semibold text-blue-700 underline">Lihat foto bukti</a>@endif @if($refundRequest->resolution_note)<p class="mt-2 text-xs text-gray-500">Catatan admin: {{ $refundRequest->resolution_note }}</p>@endif</td>
                         <td class="px-4 py-3"><span class="rounded-full bg-gray-100 px-2 py-1 text-xs font-medium">{{ str_replace('_', ' ', $refundRequest->status->value) }}</span></td>
                         <td class="px-4 py-3">
                             @if ($refundRequest->status->value === 'requested')

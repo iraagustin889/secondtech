@@ -35,7 +35,7 @@
             <div class="rounded-xl border bg-white p-5">
                 <h2 class="font-bold">Serah-terima barang</h2>
                 <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                    <div><dt class="text-gray-500">Metode</dt><dd class="font-medium">{{ $order->shipping_method?->value === 'cod' ? 'Bertemu langsung' : 'Ekspedisi (pesanan lama)' }}</dd></div>
+                    <div><dt class="text-gray-500">Metode</dt><dd class="font-medium">{{ $order->shipping_method?->value === 'cod' ? 'Bertemu langsung' : 'Ekspedisi' }}</dd></div>
                     <div><dt class="text-gray-500">Status</dt><dd class="font-medium">{{ str_replace('_', ' ', $order->shipping?->status->value ?? '-') }}</dd></div>
                     @if ($order->shipping?->method->value === 'expedition')
                         <div><dt class="text-gray-500">Layanan</dt><dd class="font-medium">{{ strtoupper($order->shipping->courier ?? '-') }} {{ $order->shipping->service }}</dd></div>
@@ -87,14 +87,10 @@
                         <button class="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white">{{ $order->payment?->gateway_redirect_url ? 'Lanjutkan pembayaran QRIS' : 'Tampilkan QRIS' }}</button>
                     </form>
                 </section>
-            @elseif (app()->environment(['local', 'testing']) && $viewerIsBuyer && $order->status->value === 'pending_payment' && $order->payment?->method !== 'cod')
-                <section class="rounded-xl border bg-white p-5">
-                    <h2 class="font-bold">QRIS Universal · Rekber</h2>
-                    <p class="mt-2 text-sm text-gray-600">Mode lokal untuk presentasi: pembayaran QRIS langsung dicatat dan dana ditahan sampai serah-terima selesai atau refund disetujui.</p>
-                    <form method="POST" action="{{ route('orders.payment.simulate', $order) }}" class="mt-3">
-                        @csrf
-                        <button class="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white">Bayar Rp {{ number_format($order->total, 0, ',', '.') }}</button>
-                    </form>
+            @elseif ($viewerIsBuyer && $order->status->value === 'pending_payment' && $order->payment?->method === 'qris')
+                <section class="rounded-xl border border-amber-200 bg-amber-50 p-5">
+                    <h2 class="font-bold text-amber-900">QRIS belum diaktifkan</h2>
+                    <p class="mt-2 text-sm text-amber-800">Admin perlu mengisi MIDTRANS_SERVER_KEY di file .env untuk membuat QRIS resmi. Pembayaran tidak akan diproses sebagai simulasi.</p>
                 </section>
             @endif
 
@@ -146,15 +142,16 @@
                 <section class="rounded-xl border border-amber-200 bg-amber-50 p-5">
                     <h2 class="font-bold text-amber-900">Ajukan pengembalian</h2>
                     <p class="mt-1 text-sm text-amber-800">Laporkan masalah sebelum atau sesudah serah-terima. Dana QRIS tetap ditahan selama admin memeriksa pengajuan.</p>
-                    <form method="POST" action="{{ route('orders.refund-requests.store', $order) }}" class="mt-3 space-y-3">@csrf
+                    <form method="POST" action="{{ route('orders.refund-requests.store', $order) }}" enctype="multipart/form-data" class="mt-3 space-y-3">@csrf
                         <select name="reason" class="w-full rounded border border-amber-200 px-3 py-2 text-sm" required><option value="">Pilih alasan</option><option>Barang tidak sesuai</option><option>Barang rusak</option><option>Barang tidak sampai</option><option>Lainnya</option></select>
                         <textarea name="description" rows="3" class="w-full rounded border border-amber-200 px-3 py-2 text-sm" placeholder="Jelaskan masalah minimal 10 karakter" required></textarea>
+                        <div><label class="mb-1 block text-xs font-semibold text-amber-900">Foto bukti (opsional, maksimal 5 MB)</label><input type="file" name="evidence" accept="image/jpeg,image/png,image/webp" class="block w-full text-xs text-amber-900">@error('evidence')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
                         <button class="w-full rounded bg-amber-600 px-4 py-2 font-medium text-white hover:bg-amber-700">Kirim pengajuan</button>
                     </form>
                 </section>
             @endif
             @if ($order->refundRequest)
-                <section class="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm"><h2 class="font-bold text-amber-900">Pengajuan pengembalian</h2><p class="mt-2 font-medium">{{ $order->refundRequest->reason }} · {{ str_replace('_', ' ', $order->refundRequest->status->value) }}</p><p class="mt-1 whitespace-pre-line text-amber-900">{{ $order->refundRequest->description }}</p>@if($order->refundRequest->resolution_note)<p class="mt-2 text-amber-800">Catatan admin: {{ $order->refundRequest->resolution_note }}</p>@endif</section>
+                <section class="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm"><h2 class="font-bold text-amber-900">Pengajuan pengembalian</h2><p class="mt-2 font-medium">{{ $order->refundRequest->reason }} · {{ str_replace('_', ' ', $order->refundRequest->status->value) }}</p><p class="mt-1 whitespace-pre-line text-amber-900">{{ $order->refundRequest->description }}</p>@if($order->refundRequest->evidence_path)<a class="mt-3 block text-sm font-medium text-amber-900 underline" href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($order->refundRequest->evidence_path) }}" target="_blank" rel="noopener">Lihat foto bukti</a>@endif @if($order->refundRequest->resolution_note)<p class="mt-2 text-amber-800">Catatan admin: {{ $order->refundRequest->resolution_note }}</p>@endif</section>
             @endif
             @if ($viewerIsBuyer && $order->status->value === 'completed')
             @if ($order->review)

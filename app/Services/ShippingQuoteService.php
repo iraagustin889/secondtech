@@ -13,6 +13,11 @@ use Illuminate\Support\Facades\Http;
 
 class ShippingQuoteService
 {
+    public function isConfigured(): bool
+    {
+        return filled(config('services.rajaongkir.key'));
+    }
+
     /**
      * @return array<int, array{id: int, name: string}>
      */

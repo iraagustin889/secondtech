@@ -5,11 +5,30 @@ namespace App\Http\Controllers;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\Review;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class ReviewController extends Controller
 {
+    public function index(Request $request): View
+    {
+        $userId = $request->user()->id;
+
+        return view('reviews.index', [
+            'writtenReviews' => Review::query()
+                ->where('buyer_id', $userId)
+                ->with(['product', 'seller', 'order'])
+                ->latest()
+                ->paginate(10, ['*'], 'written_page'),
+            'receivedReviews' => Review::query()
+                ->where('seller_id', $userId)
+                ->with(['product', 'buyer', 'order'])
+                ->latest()
+                ->paginate(10, ['*'], 'received_page'),
+        ]);
+    }
+
     public function store(Request $request, Order $order): RedirectResponse
     {
         // Hanya pembeli pemilik pesanan

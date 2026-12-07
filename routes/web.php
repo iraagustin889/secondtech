@@ -75,14 +75,16 @@ Route::middleware(['auth', DenyAdmin::class])->group(function () {
 
     Route::get('/products/{product}/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
     Route::post('/products/{product}/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::get('/products/{product}/shipping/destinations', [CheckoutController::class, 'destinations'])->name('checkout.shipping.destinations');
+    Route::get('/products/{product}/shipping/quotes', [CheckoutController::class, 'quotes'])->name('checkout.shipping.quotes');
 
     Route::get('/orders', [OrderHistoryController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderHistoryController::class, 'show'])->name('orders.show');
+    Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
     Route::post('/orders/{order}/cancel', [OrderHistoryController::class, 'cancel'])->name('orders.cancel');
     Route::post('/orders/{order}/refund-requests', [RefundRequestController::class, 'store'])->name('orders.refund-requests.store');
     Route::post('/orders/{order}/payment', [PaymentController::class, 'submit'])->name('orders.payment.submit');
     Route::post('/orders/{order}/payment/gateway', [PaymentController::class, 'startGateway'])->name('orders.payment.gateway');
-    Route::post('/orders/{order}/payment/simulate', [PaymentController::class, 'simulate'])->name('orders.payment.simulate');
     Route::post('/orders/{order}/cod-confirmation', [OrderHistoryController::class, 'confirmCod'])->name('orders.cod.confirm');
     Route::get('/orders/{order}/tracking', [OrderHistoryController::class, 'tracking'])->name('orders.tracking');
     Route::post('/orders/{order}/received', OrderReceiptController::class)->name('orders.received');

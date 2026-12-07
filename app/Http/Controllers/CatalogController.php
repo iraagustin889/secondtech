@@ -65,9 +65,12 @@ class CatalogController extends Controller
     public function show(Product $product): View
     {
         $isOwner = auth()->check() && auth()->id() === $product->user_id;
-        abort_unless($product->status === 'active' || $isOwner, 404);
+        // Listing yang sudah terjual tetap dapat dibuka agar pembeli dapat
+        // melihat riwayat transaksi dan ulasan produk. Produk reserved/hidden
+        // tetap hanya dapat dilihat oleh pemiliknya.
+        abort_unless(in_array($product->status, ['active', 'sold'], true) || $isOwner, 404);
 
-        $product->load(['category', 'seller', 'reviews.buyer']);
+        $product->load(['category', 'seller', 'images', 'reviews.buyer']);
 
         return view('catalog.show', [
             'product' => $product,

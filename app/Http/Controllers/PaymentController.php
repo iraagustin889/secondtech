@@ -64,22 +64,6 @@ class PaymentController extends Controller
         return to_route('orders.show', $order)->with('success', 'Pembayaran dikonfirmasi. Pesanan siap diproses penjual.');
     }
 
-    public function simulate(Order $order): RedirectResponse
-    {
-        abort_unless(app()->environment(['local', 'testing']), 404);
-
-        Gate::authorize('submitPayment', $order);
-
-        $this->markAsPaid(
-            $order,
-            PaymentStatus::Pending,
-            null,
-            'SIM-'.($order->order_number ?? $order->id),
-        );
-
-        return to_route('orders.show', $order)->with('success', 'Pembayaran berhasil. Dana ditahan aman oleh rekber lokal sampai pesanan selesai.');
-    }
-
     public function startGateway(Order $order, MidtransGateway $midtrans): RedirectResponse
     {
         Gate::authorize('submitPayment', $order);

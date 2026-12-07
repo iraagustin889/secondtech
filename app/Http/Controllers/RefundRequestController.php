@@ -19,6 +19,7 @@ use App\Services\MidtransGateway;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class RefundRequestController extends Controller
 {
@@ -27,33 +28,45 @@ class RefundRequestController extends Controller
         abort_unless($order->buyer_id === $request->user()->id, 403);
 
         $data = $request->validated();
+        $evidencePath = $request->hasFile('evidence')
+            ? $request->file('evidence')->store('refund-evidence', 'public')
+            : null;
 
-        DB::transaction(function () use ($order, $request, $data): void {
-            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+        try {
+            DB::transaction(function () use ($order, $request, $data, $evidencePath): void {
+                $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
 
-            $payment = Payment::query()->where('order_id', $lockedOrder->id)->lockForUpdate()->first();
+                $payment = Payment::query()->where('order_id', $lockedOrder->id)->lockForUpdate()->first();
 
-            if (! in_array($lockedOrder->status, [OrderStatus::Paid, OrderStatus::CodAgreed, OrderStatus::Shipped, OrderStatus::Received], true)
-                || $payment?->method !== 'qris'
-                || $payment->status !== PaymentStatus::Paid) {
-                abort(422, 'Pengajuan pengembalian hanya tersedia untuk transaksi QRIS yang dananya masih ditahan rekber.');
+                if (! in_array($lockedOrder->status, [OrderStatus::Paid, OrderStatus::CodAgreed, OrderStatus::Shipped, OrderStatus::Received], true)
+                    || $payment?->method !== 'qris'
+                    || $payment->status !== PaymentStatus::Paid) {
+                    abort(422, 'Pengajuan pengembalian hanya tersedia untuk transaksi QRIS yang dananya masih ditahan rekber.');
+                }
+
+                if (RefundRequest::query()->where('order_id', $lockedOrder->id)->exists()) {
+                    abort(422, 'Pengajuan pengembalian untuk pesanan ini sudah ada.');
+                }
+
+                RefundRequest::create([
+                    'order_id' => $lockedOrder->id,
+                    'buyer_id' => $request->user()->id,
+                    'reason' => $data['reason'],
+                    'description' => $data['description'],
+                    'evidence_path' => $evidencePath,
+                    'status' => RefundStatus::Requested,
+                    'previous_order_status' => $lockedOrder->status->value,
+                ]);
+
+                $lockedOrder->update(['status' => OrderStatus::Disputed]);
+            });
+        } catch (\Throwable $exception) {
+            if ($evidencePath) {
+                Storage::disk('public')->delete($evidencePath);
             }
 
-            if (RefundRequest::query()->where('order_id', $lockedOrder->id)->exists()) {
-                abort(422, 'Pengajuan pengembalian untuk pesanan ini sudah ada.');
-            }
-
-            RefundRequest::create([
-                'order_id' => $lockedOrder->id,
-                'buyer_id' => $request->user()->id,
-                'reason' => $data['reason'],
-                'description' => $data['description'],
-                'status' => RefundStatus::Requested,
-                'previous_order_status' => $lockedOrder->status->value,
-            ]);
-
-            $lockedOrder->update(['status' => OrderStatus::Disputed]);
-        });
+            throw $exception;
+        }
 
         return to_route('orders.show', $order)->with('success', 'Pengajuan pengembalian dikirim. Dana tetap ditahan sampai admin menyelesaikan pemeriksaan.');
     }

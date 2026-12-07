@@ -4,116 +4,77 @@
 
 @section('content')
     <div class="mx-auto max-w-6xl">
-        <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <a href="{{ route('products.show', $product) }}" class="text-xs font-semibold text-[#1257d6] hover:underline">← Kembali ke produk</a>
-                <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-900">Checkout aman</h1>
-                <p class="mt-1 text-sm text-slate-500">Pilih bayar tunai saat bertemu atau QRIS Universal dengan rekber.</p>
-            </div>
+        <div class="mb-5">
+            <a href="{{ route('products.show', $product) }}" class="text-xs font-semibold text-[#1257d6] hover:underline">← Kembali ke produk</a>
+            <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-900">Checkout aman</h1>
+            <p class="mt-1 text-sm text-slate-500">Pilih serah-terima langsung atau ekspedisi, lalu bayar dengan COD atau QRIS.</p>
         </div>
 
-        <ol class="mb-6 grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-white p-3 text-center text-[11px] font-medium text-slate-400 shadow-sm sm:text-xs">
-            <li class="text-[#1257d6]"><span class="mr-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1257d6] text-[10px] text-white">1</span> Pilih pembayaran</li>
-            <li><span class="mr-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-[10px]">2</span> Atur pertemuan</li>
-            <li><span class="mr-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-[10px]">3</span> Transaksi selesai</li>
-        </ol>
-
-        @if ($errors->any())
-            <div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-                @foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach
-            </div>
-        @endif
+        @if (session('error'))<div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{{ session('error') }}</div>@endif
+        @if ($errors->any())<div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
 
         <form id="checkout-form" method="POST" action="{{ route('checkout.store', $product) }}" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
             @csrf
             <div class="space-y-5">
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <div class="flex items-start justify-between gap-3">
-                        <div><h2 class="font-bold text-slate-900">Data pembeli</h2><p class="mt-1 text-xs text-slate-500">Kontak ini dipakai penjual untuk menyepakati lokasi dan waktu serah-terima.</p></div>
-                        <span class="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-[#1257d6]">Transaksi langsung</span>
-                    </div>
+                    <h2 class="font-bold text-slate-900">Data pembeli</h2><p class="mt-1 text-xs text-slate-500">Kontak dipakai untuk koordinasi pesanan dan pelacakan ekspedisi.</p>
                     <div class="mt-5 grid gap-4 sm:grid-cols-2">
-                        <div><label class="mb-1.5 block text-xs font-semibold text-slate-700">Nama</label><input name="recipient_name" value="{{ $recipient['recipient_name'] }}" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#1257d6] focus:ring-2 focus:ring-blue-100" required></div>
-                        <div><label class="mb-1.5 block text-xs font-semibold text-slate-700">Nomor WhatsApp/telepon</label><input name="recipient_phone" value="{{ $recipient['recipient_phone'] }}" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#1257d6] focus:ring-2 focus:ring-blue-100" required></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-slate-700">Nama</label><input name="recipient_name" value="{{ $recipient['recipient_name'] }}" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" required></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-slate-700">Nomor WhatsApp/telepon</label><input name="recipient_phone" value="{{ $recipient['recipient_phone'] }}" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" required></div>
                     </div>
-                    <div class="mt-4"><label class="mb-1.5 block text-xs font-semibold text-slate-700">Alamat atau area domisili</label><textarea name="recipient_address" rows="3" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#1257d6] focus:ring-2 focus:ring-blue-100" placeholder="Contoh: Kecamatan, patokan area" required>{{ $recipient['recipient_address'] }}</textarea></div>
-                    <div class="mt-4"><label class="mb-1.5 block text-xs font-semibold text-slate-700">Kota/lokasi</label><input name="recipient_location" value="{{ $recipient['recipient_location'] }}" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#1257d6] focus:ring-2 focus:ring-blue-100" placeholder="Contoh: Banyuwangi" required></div>
+                    <div class="mt-4"><label class="mb-1.5 block text-xs font-semibold text-slate-700">Alamat atau area domisili</label><textarea name="recipient_address" rows="3" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" placeholder="Contoh: Kecamatan, patokan area" required>{{ $recipient['recipient_address'] }}</textarea></div>
+                    <div class="mt-4"><label class="mb-1.5 block text-xs font-semibold text-slate-700">Kota/lokasi</label><input name="recipient_location" value="{{ $recipient['recipient_location'] }}" class="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" placeholder="Contoh: Banyuwangi" required></div>
                 </section>
 
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h2 class="font-bold text-slate-900">Produk yang dibeli</h2>
-                    <div class="mt-4 flex gap-4 rounded-xl bg-slate-50 p-3">
-                        <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-3xl">{{ $product->category?->name === 'Laptop' ? '💻' : '📦' }}</div>
-                        <div class="min-w-0 flex-1"><p class="font-semibold text-slate-800">{{ $product->name }}</p><p class="mt-1 text-xs text-slate-500">{{ $product->condition }} · Penjual di {{ $product->location }}</p><p class="mt-2 font-bold text-[#1257d6]">Rp {{ number_format($product->price, 0, ',', '.') }}</p></div>
-                    </div>
-                    <div class="mt-4"><label for="quantity" class="mb-1.5 block text-xs font-semibold text-slate-700">Jumlah pesanan</label><div class="flex items-center gap-3"><input id="quantity" type="number" name="quantity" min="1" max="{{ $product->stock }}" value="{{ old('quantity', $quantity) }}" class="w-24 rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#1257d6]" required><span class="text-xs text-slate-500">Maksimal {{ $product->stock }} unit.</span></div></div>
-                </section>
-
-                <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <div><h2 class="font-bold text-slate-900">Metode pembayaran</h2><p class="mt-1 text-xs text-slate-500">Hanya dua opsi agar transaksi mudah dan jelas.</p></div>
-                    @error('payment_method')<p class="mt-3 text-sm text-red-600">{{ $message }}</p>@enderror
+                    <h2 class="font-bold text-slate-900">Metode pengiriman</h2><p class="mt-1 text-xs text-slate-500">COD hanya berlaku untuk serah-terima langsung. Ekspedisi memakai tarif API RajaOngkir.</p>
                     <div class="mt-4 grid gap-3 sm:grid-cols-2">
-                        <label class="flex cursor-pointer gap-3 rounded-xl border border-slate-200 p-4 transition has-[:checked]:border-[#1257d6] has-[:checked]:bg-blue-50">
-                            <input type="radio" name="payment_method" value="cod" class="mt-1" @checked(old('payment_method') === 'cod')>
-                            <span><strong class="text-sm text-slate-800">COD / Bayar saat bertemu</strong><span class="mt-1 block text-xs leading-5 text-slate-500">Bayar tunai langsung ke penjual saat barang diperiksa. Tanpa biaya layanan marketplace.</span></span>
-                        </label>
-                        <label class="flex cursor-pointer gap-3 rounded-xl border border-slate-200 p-4 transition has-[:checked]:border-[#1257d6] has-[:checked]:bg-blue-50">
-                            <input type="radio" name="payment_method" value="qris" class="mt-1" @checked(old('payment_method', 'qris') === 'qris')>
-                            <span><strong class="text-sm text-slate-800">QRIS Universal · Rekber</strong><span class="mt-1 block text-xs leading-5 text-slate-500">Bayar dengan satu QRIS. Dana ditahan sampai kedua pihak mengonfirmasi serah-terima.</span></span>
-                        </label>
+                        <label class="flex cursor-pointer gap-3 rounded-xl border border-slate-200 p-4 has-[:checked]:border-[#1257d6] has-[:checked]:bg-blue-50"><input type="radio" name="shipping_method" value="cod" class="mt-1" @checked(old('shipping_method', 'cod') === 'cod')><span><strong class="text-sm">Bertemu langsung</strong><span class="mt-1 block text-xs leading-5 text-slate-500">Atur tempat aman lewat chat. Tanpa ongkir.</span></span></label>
+                        <label class="flex gap-3 rounded-xl border border-slate-200 p-4 has-[:checked]:border-[#1257d6] has-[:checked]:bg-blue-50 {{ $shippingConfigured ? 'cursor-pointer' : 'cursor-not-allowed opacity-60' }}"><input id="expedition-method" type="radio" name="shipping_method" value="expedition" class="mt-1" @checked(old('shipping_method') === 'expedition') @disabled(! $shippingConfigured)><span><strong class="text-sm">Ekspedisi</strong><span class="mt-1 block text-xs leading-5 text-slate-500">Cek tarif dan pilih layanan pengiriman resmi.</span></span></label>
                     </div>
-                    <div id="payment-note" class="mt-4 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">Dengan QRIS, jadwal pertemuan diatur penjual setelah pembayaran berhasil. Bila ada masalah sebelum serah-terima, pembeli dapat mengajukan pengembalian dana.</div>
+                    @unless ($shippingConfigured)<p class="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">Ekspedisi belum aktif karena API RajaOngkir atau lokasi asal penjual belum dikonfigurasi. Serah-terima langsung tetap dapat digunakan.</p>@endunless
+
+                    <div id="expedition-panel" class="mt-5 hidden rounded-xl border border-blue-100 bg-blue-50 p-4">
+                        <h3 class="font-semibold">Cari lokasi tujuan dan cek ongkir</h3><p class="mt-1 text-xs text-slate-600">Cari kecamatan atau kota, pilih lokasi, lalu pilih layanan ekspedisi.</p>
+                        <div class="mt-3 flex gap-2"><input id="destination-search" type="search" class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" placeholder="Contoh: Banyuwangi"><button id="search-destination" type="button" class="rounded-lg border border-[#1257d6] px-3 py-2 text-sm font-semibold text-[#1257d6]">Cari</button></div>
+                        <p id="shipping-message" class="mt-2 text-xs text-slate-600">Masukkan minimal 2 karakter untuk mencari lokasi.</p>
+                        <div class="mt-3 grid gap-3 sm:grid-cols-2"><div><label class="mb-1 block text-xs font-semibold">Lokasi tujuan</label><select id="destination-select" name="destination_id" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" disabled><option value="">Cari lokasi terlebih dahulu</option></select><input type="hidden" id="destination-name" name="destination_name" value="{{ old('destination_name') }}"></div><div><label class="mb-1 block text-xs font-semibold">Berat kiriman</label><div class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">{{ number_format($product->weight, 0, ',', '.') }} gram × jumlah pesanan</div></div></div>
+                        <input type="hidden" id="courier" name="courier" value="{{ old('courier') }}"><input type="hidden" id="service" name="service" value="{{ old('service') }}"><div id="shipping-quotes" class="mt-4 grid gap-2"></div>
+                    </div>
                 </section>
+
+                <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h2 class="font-bold text-slate-900">Metode pembayaran</h2><p class="mt-1 text-xs text-slate-500">QRIS memakai gerbang pembayaran dan dana ditahan sampai pesanan selesai.</p>
+                    <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                        <label id="cod-payment-label" class="flex cursor-pointer gap-3 rounded-xl border border-slate-200 p-4 has-[:checked]:border-[#1257d6] has-[:checked]:bg-blue-50"><input id="cod-payment" type="radio" name="payment_method" value="cod" class="mt-1" @checked(old('payment_method') === 'cod')><span><strong class="text-sm">COD / Bayar saat bertemu</strong><span class="mt-1 block text-xs leading-5 text-slate-500">Bayar tunai langsung ke penjual. Tanpa biaya layanan.</span></span></label>
+                        <label class="flex cursor-pointer gap-3 rounded-xl border border-slate-200 p-4 has-[:checked]:border-[#1257d6] has-[:checked]:bg-blue-50"><input id="qris-payment" type="radio" name="payment_method" value="qris" class="mt-1" @checked(old('payment_method', 'qris') === 'qris')><span><strong class="text-sm">QRIS Universal · Rekber</strong><span class="mt-1 block text-xs leading-5 text-slate-500">Satu QRIS untuk semua aplikasi pembayaran.</span></span></label>
+                    </div>
+                    <div id="payment-note" class="mt-4 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900"></div>
+                </section>
+
+                <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h2 class="font-bold text-slate-900">Produk yang dibeli</h2><div class="mt-4 flex gap-4 rounded-xl bg-slate-50 p-3"><div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-3xl">{{ $product->category?->name === 'Laptop' ? '💻' : '📦' }}</div><div class="min-w-0 flex-1"><p class="font-semibold">{{ $product->name }}</p><p class="mt-1 text-xs text-slate-500">{{ $product->condition }} · Penjual di {{ $product->location }}</p><p class="mt-2 font-bold text-[#1257d6]">Rp {{ number_format($product->price, 0, ',', '.') }}</p></div></div><div class="mt-4"><label for="quantity" class="mb-1.5 block text-xs font-semibold">Jumlah pesanan</label><div class="flex items-center gap-3"><input id="quantity" type="number" name="quantity" min="1" max="{{ $product->stock }}" value="{{ old('quantity', $quantity) }}" class="w-24 rounded-lg border border-slate-200 px-3 py-2.5 text-sm" required><span class="text-xs text-slate-500">Maksimal {{ $product->stock }} unit.</span></div></div></section>
             </div>
 
-            <aside class="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-28">
-                <h2 class="font-bold text-slate-900">Ringkasan transaksi</h2>
-                <dl class="mt-5 space-y-3 text-sm">
-                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Subtotal produk</dt><dd id="summary-subtotal" class="font-medium text-slate-800">Rp {{ number_format((int) $product->price * $quantity, 0, ',', '.') }}</dd></div>
-                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Ongkir</dt><dd class="font-medium text-slate-800">Rp 0</dd></div>
-                    <div class="flex justify-between gap-4"><dt class="text-slate-500">Biaya layanan <span id="service-fee-label" class="text-[11px]">{{ $serviceFeeLabel ? '('.$serviceFeeLabel.')' : '' }}</span></dt><dd id="summary-service-fee" class="font-medium text-slate-800">Rp {{ number_format($qrisServiceFee, 0, ',', '.') }}</dd></div>
-                    <div class="border-t border-slate-100 pt-4"><div class="flex justify-between gap-4"><dt class="font-bold text-slate-800">Total pembayaran</dt><dd id="summary-total" class="text-lg font-bold text-[#1257d6]">Rp {{ number_format((int) $product->price * $quantity + $qrisServiceFee, 0, ',', '.') }}</dd></div><p id="summary-caption" class="mt-1 text-[11px] text-slate-500">Dana QRIS disimpan aman di rekber hingga transaksi selesai.</p></div>
-                </dl>
-                <button class="mt-6 w-full rounded-lg bg-[#1257d6] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">Buat pesanan</button>
-                <a href="{{ route('products.show', $product) }}" class="mt-3 block text-center text-xs font-medium text-slate-500 hover:text-[#1257d6]">Batalkan</a>
-                <div class="mt-5 rounded-lg bg-slate-50 p-3 text-[11px] leading-5 text-slate-500">🤝 Setelah pesanan dibuat, gunakan chat untuk menyepakati tempat dan waktu serah-terima yang aman.</div>
-            </aside>
+            <aside class="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-28"><h2 class="font-bold text-slate-900">Ringkasan transaksi</h2><dl class="mt-5 space-y-3 text-sm"><div class="flex justify-between gap-4"><dt class="text-slate-500">Subtotal produk</dt><dd id="summary-subtotal" class="font-medium"></dd></div><div class="flex justify-between gap-4"><dt class="text-slate-500">Ongkir</dt><dd id="summary-shipping" class="font-medium">Rp 0</dd></div><div class="flex justify-between gap-4"><dt class="text-slate-500">Biaya layanan <span class="text-[11px]">{{ $serviceFeeLabel ? '('.$serviceFeeLabel.')' : '' }}</span></dt><dd id="summary-service-fee" class="font-medium"></dd></div><div class="border-t border-slate-100 pt-4"><div class="flex justify-between gap-4"><dt class="font-bold">Total pembayaran</dt><dd id="summary-total" class="text-lg font-bold text-[#1257d6]"></dd></div><p id="summary-caption" class="mt-1 text-[11px] text-slate-500"></p></div></dl><button class="mt-6 w-full rounded-lg bg-[#1257d6] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">Buat pesanan</button><a href="{{ route('products.show', $product) }}" class="mt-3 block text-center text-xs font-medium text-slate-500 hover:text-[#1257d6]">Batalkan</a><div class="mt-5 rounded-lg bg-slate-50 p-3 text-[11px] leading-5 text-slate-500">🤝 Gunakan chat untuk koordinasi. Pilih tempat umum dan aman bila serah-terima langsung.</div></aside>
         </form>
     </div>
 
     <script>
-        const productPrice = {{ (int) $product->price }};
-        const initialQuantity = {{ $quantity }};
-        const qrisServiceFee = {{ $qrisServiceFee }};
-        const serviceFeeType = @json($serviceFeeType);
-        const serviceFeeValue = {{ $serviceFeeValue }};
-        const quantity = document.getElementById('quantity');
-        const summarySubtotal = document.getElementById('summary-subtotal');
-        const summaryServiceFee = document.getElementById('summary-service-fee');
-        const summaryTotal = document.getElementById('summary-total');
-        const summaryCaption = document.getElementById('summary-caption');
-        const paymentNote = document.getElementById('payment-note');
-        const rupiah = (amount) => `Rp ${new Intl.NumberFormat('id-ID').format(amount)}`;
-        const currentQuantity = () => Math.max(1, Math.min(Number(quantity.value || initialQuantity), {{ $product->stock }}));
-        const calculateQrisFee = (subtotal) => serviceFeeType === 'percentage'
-            ? Math.round(subtotal * serviceFeeValue / 100)
-            : (serviceFeeType === 'fixed' ? Math.round(serviceFeeValue) : qrisServiceFee);
-        const updateSummary = () => {
-            const subtotal = productPrice * currentQuantity();
-            const isCod = document.querySelector('input[name="payment_method"]:checked')?.value === 'cod';
-            const fee = isCod ? 0 : calculateQrisFee(subtotal);
-            summarySubtotal.textContent = rupiah(subtotal);
-            summaryServiceFee.textContent = rupiah(fee);
-            summaryTotal.textContent = rupiah(subtotal + fee);
-            summaryCaption.textContent = isCod
-                ? 'Bayar tunai langsung saat bertemu dengan penjual. Tidak ada biaya layanan marketplace.'
-                : 'Dana QRIS disimpan aman di rekber hingga kedua pihak mengonfirmasi serah-terima.';
-            paymentNote.textContent = isCod
-                ? 'Setelah pesanan dibuat, penjual mengatur lokasi dan waktu serah-terima. Bawa jumlah uang tunai sesuai total.'
-                : 'Setelah QRIS berhasil, penjual mengatur jadwal serah-terima. Jika ada masalah sebelum barang diterima, ajukan pengembalian dana.';
-        };
-        quantity.addEventListener('input', updateSummary);
-        document.querySelectorAll('input[name="payment_method"]').forEach((input) => input.addEventListener('change', updateSummary));
-        updateSummary();
+        const productPrice={{(int)$product->price}}, initialQuantity={{$quantity}}, qrisServiceFee={{$qrisServiceFee}}, serviceFeeType=@json($serviceFeeType), serviceFeeValue={{$serviceFeeValue}}, stock={{$product->stock}};
+        const destinationUrl=@json(route('checkout.shipping.destinations',$product)), quotesUrl=@json(route('checkout.shipping.quotes',$product));
+        const quantity=document.getElementById('quantity'), expeditionPanel=document.getElementById('expedition-panel'), destinationSearch=document.getElementById('destination-search'), destinationSelect=document.getElementById('destination-select'), destinationName=document.getElementById('destination-name'), shippingMessage=document.getElementById('shipping-message'), quotesElement=document.getElementById('shipping-quotes'), courier=document.getElementById('courier'), service=document.getElementById('service');
+        let shippingCost=0;
+        const rupiah=(amount)=>`Rp ${new Intl.NumberFormat('id-ID').format(amount)}`;
+        const currentQuantity=()=>Math.max(1,Math.min(Number(quantity.value||initialQuantity),stock));
+        const shippingMethod=()=>document.querySelector('input[name="shipping_method"]:checked')?.value||'cod';
+        const paymentMethod=()=>document.querySelector('input[name="payment_method"]:checked')?.value||'qris';
+        const qrisFee=(subtotal)=>serviceFeeType==='percentage'?Math.round(subtotal*serviceFeeValue/100):(serviceFeeType==='fixed'?Math.round(serviceFeeValue):qrisServiceFee);
+        const clearQuote=()=>{shippingCost=0;courier.value='';service.value='';quotesElement.innerHTML='';};
+        const updateSummary=()=>{const subtotal=productPrice*currentQuantity(), expedition=shippingMethod()==='expedition', cod=paymentMethod()==='cod', fee=cod?0:qrisFee(subtotal);document.getElementById('summary-subtotal').textContent=rupiah(subtotal);document.getElementById('summary-shipping').textContent=rupiah(expedition?shippingCost:0);document.getElementById('summary-service-fee').textContent=rupiah(fee);document.getElementById('summary-total').textContent=rupiah(subtotal+fee+(expedition?shippingCost:0));document.getElementById('summary-caption').textContent=cod?'Bayar tunai langsung saat bertemu. Tidak ada biaya layanan.':'Dana QRIS ditahan di rekber hingga pesanan diterima atau refund disetujui.';document.getElementById('payment-note').textContent=expedition?'Ekspedisi hanya menggunakan QRIS agar ongkir dan pembayaran tercatat dalam satu transaksi.':(cod?'Setelah pesanan dibuat, penjual mengatur lokasi dan waktu serah-terima lewat chat.':'Setelah QRIS berhasil, penjual mengatur jadwal serah-terima. Bila ada masalah, pembeli dapat mengajukan refund dengan foto bukti.');};
+        const updateMethodState=()=>{const expedition=shippingMethod()==='expedition', codInput=document.getElementById('cod-payment'), codLabel=document.getElementById('cod-payment-label');expeditionPanel.classList.toggle('hidden',!expedition);codInput.disabled=expedition;codLabel.classList.toggle('opacity-50',expedition);if(expedition)document.getElementById('qris-payment').checked=true;updateSummary();};
+        const fetchJson=async(url)=>{const response=await fetch(url,{headers:{Accept:'application/json'}}),payload=await response.json();if(!response.ok)throw new Error(payload.message||'Layanan ongkir tidak dapat dihubungi.');return payload;};
+        const searchDestinations=async()=>{const search=destinationSearch.value.trim();if(search.length<2){shippingMessage.textContent='Masukkan minimal 2 karakter untuk mencari lokasi.';return;}clearQuote();destinationSelect.disabled=true;destinationSelect.innerHTML='<option>Mencari lokasi…</option>';shippingMessage.textContent='Mencari lokasi tujuan…';try{const payload=await fetchJson(`${destinationUrl}?search=${encodeURIComponent(search)}`);destinationSelect.innerHTML='<option value="">Pilih lokasi tujuan</option>';payload.data.forEach(destination=>{const option=new Option(destination.name,destination.id);option.dataset.name=destination.name;destinationSelect.add(option);});destinationSelect.disabled=payload.data.length===0;shippingMessage.textContent=payload.data.length?'Pilih lokasi untuk melihat tarif resmi.':'Lokasi tidak ditemukan. Coba kata kunci yang lebih lengkap.';}catch(error){destinationSelect.innerHTML='<option value="">Lokasi belum tersedia</option>';shippingMessage.textContent=error.message;}};
+        const loadQuotes=async()=>{clearQuote();const selected=destinationSelect.options[destinationSelect.selectedIndex];if(!destinationSelect.value||!selected)return;destinationName.value=selected.dataset.name||selected.text;shippingMessage.textContent='Mengambil tarif resmi…';try{const params=new URLSearchParams({destination_id:destinationSelect.value,destination_name:destinationName.value,quantity:currentQuantity()});const payload=await fetchJson(`${quotesUrl}?${params.toString()}`);if(!payload.data.length){shippingMessage.textContent='Tidak ada layanan ekspedisi untuk tujuan ini.';return;}shippingMessage.textContent='Pilih layanan ekspedisi.';payload.data.forEach(quote=>{const option=document.createElement('label');option.className='flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-white bg-white p-3 text-sm shadow-sm has-[:checked]:border-[#1257d6]';option.innerHTML=`<span><input class="mr-2" type="radio" name="shipping_quote" value="${quote.key}"><strong>${quote.courier.toUpperCase()} ${quote.service}</strong><span class="ml-2 text-xs text-slate-500">${quote.estimate||'-'}</span></span><strong>${rupiah(quote.cost)}</strong>`;option.querySelector('input').addEventListener('change',()=>{courier.value=quote.courier;service.value=quote.service;shippingCost=Number(quote.cost);updateSummary();});quotesElement.append(option);});}catch(error){shippingMessage.textContent=error.message;}};
+        document.getElementById('search-destination')?.addEventListener('click',searchDestinations);destinationSearch?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();searchDestinations();}});destinationSelect?.addEventListener('change',loadQuotes);quantity.addEventListener('input',()=>{clearQuote();updateSummary();if(shippingMethod()==='expedition'&&destinationSelect.value)loadQuotes();});document.querySelectorAll('input[name="shipping_method"]').forEach(input=>input.addEventListener('change',()=>{clearQuote();updateMethodState();}));document.querySelectorAll('input[name="payment_method"]').forEach(input=>input.addEventListener('change',()=>{if(input.value==='cod'&&shippingMethod()==='expedition')document.querySelector('input[name="shipping_method"][value="cod"]').checked=true;updateMethodState();}));document.getElementById('checkout-form').addEventListener('submit',event=>{if(shippingMethod()==='expedition'&&(!destinationSelect.value||!courier.value||!service.value)){event.preventDefault();shippingMessage.textContent='Pilih lokasi tujuan dan layanan ekspedisi terlebih dahulu.';expeditionPanel.scrollIntoView({behavior:'smooth',block:'center'});}});updateMethodState();
     </script>
 @endsection

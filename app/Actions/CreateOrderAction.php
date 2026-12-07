@@ -7,17 +7,21 @@ use App\Enums\PaymentStatus;
 use App\Enums\ShippingMethod;
 use App\Enums\ShippingStatus;
 use App\Exceptions\OrderUnavailableException;
+use App\Exceptions\ShippingQuoteUnavailableException;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ServiceFeeConfiguration;
 use App\Models\User;
 use App\Notifications\NewOrderNotification;
+use App\Services\ShippingQuoteService;
 use Illuminate\Support\Facades\DB;
 
 class CreateOrderAction
 {
+    public function __construct(private readonly ShippingQuoteService $shippingQuotes) {}
+
     /**
-     * @param  array{recipient_name: string, recipient_phone: string, recipient_address: string, recipient_location: string, quantity: int, payment_method: 'cod'|'qris'}  $checkout
+     * @param  array{recipient_name: string, recipient_phone: string, recipient_address: string, recipient_location: string, quantity: int, payment_method: 'cod'|'qris', shipping_method: 'cod'|'expedition', destination_id?: int, destination_name?: string, courier?: string, service?: string}  $checkout
      */
     public function handle(User $buyer, Product $product, array $checkout): Order
     {
@@ -40,12 +44,30 @@ class CreateOrderAction
                 throw new OrderUnavailableException('Jumlah pesanan melebihi stok yang tersedia.');
             }
 
-            // Semua transaksi baru adalah temu langsung. Nilai `cod` pada
-            // shipping dipertahankan agar pesanan lama tetap kompatibel.
-            $shippingMethod = ShippingMethod::Cod;
+            $shippingMethod = ShippingMethod::from($checkout['shipping_method']);
             $paymentMethod = $checkout['payment_method'];
             $isCod = $paymentMethod === 'cod';
-            $shippingCost = 0;
+
+            if ($shippingMethod === ShippingMethod::Expedition && $isCod) {
+                throw new OrderUnavailableException('Pengiriman ekspedisi hanya tersedia dengan pembayaran QRIS agar transaksi tetap terlindungi.');
+            }
+
+            $quote = null;
+            if ($shippingMethod === ShippingMethod::Expedition) {
+                $quote = collect($this->shippingQuotes->quotes(
+                    $lockedProduct,
+                    (int) $checkout['destination_id'],
+                    (string) $checkout['destination_name'],
+                    $quantity,
+                ))->first(fn (array $item): bool => $item['courier'] === $checkout['courier']
+                    && $item['service'] === $checkout['service']);
+
+                if (! $quote) {
+                    throw new ShippingQuoteUnavailableException('Layanan ekspedisi yang dipilih sudah tidak tersedia. Silakan cek ongkir kembali.');
+                }
+            }
+
+            $shippingCost = (int) ($quote['cost'] ?? 0);
 
             $subtotal = (int) $lockedProduct->price * $quantity;
             // Uang COD berpindah langsung dari pembeli ke penjual, maka tidak
@@ -86,12 +108,17 @@ class CreateOrderAction
 
             $order->shipping()->create([
                 'method' => $shippingMethod,
-                'status' => $isCod
+                'status' => $shippingMethod === ShippingMethod::Cod && $isCod
                     ? ShippingStatus::CodRequested
                     : ShippingStatus::Selected,
-                'origin_id' => $lockedProduct->shipping_origin_id,
+                'courier' => $quote['courier'] ?? null,
+                'service' => $quote['service'] ?? null,
+                'origin_id' => $quote['origin_id'] ?? $lockedProduct->shipping_origin_id,
+                'destination_id' => $quote['destination_id'] ?? null,
+                'destination_name' => $quote['destination_name'] ?? null,
                 'weight' => $lockedProduct->weight * $quantity,
                 'cost' => $shippingCost,
+                'estimated_delivery' => $quote['estimate'] ?? null,
             ]);
 
             $newStock = $lockedProduct->stock - $quantity;

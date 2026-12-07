@@ -49,7 +49,8 @@ class ProductController extends Controller
         // Pemilik produk selalu user yang login (bukan dari input form)
         $data['user_id'] = auth()->id();
 
-        Product::create($data);
+        $product = Product::create($data);
+        $this->storeAdditionalImages($request, $product);
 
         return redirect()
             ->route('seller.products.index')
@@ -104,6 +105,7 @@ class ProductController extends Controller
 
         // user_id tidak pernah diubah lewat form
         $product->update($data);
+        $this->storeAdditionalImages($request, $product);
 
         return redirect()
             ->route('seller.products.index')
@@ -140,13 +142,15 @@ class ProductController extends Controller
                 ->with('error', 'Produk sudah pernah dipesan dan tidak bisa dihapus. Gunakan Sembunyikan.');
         }
 
-        $image = $product->image;
+        $paths = $product->images()->pluck('path')->all();
+        $paths[] = $product->image;
 
         $product->delete();
 
         // Hapus file foto setelah record berhasil dihapus
-        if ($image) {
-            Storage::disk('public')->delete($image);
+        $paths = array_values(array_unique(array_filter($paths)));
+        if ($paths !== []) {
+            Storage::disk('public')->delete($paths);
         }
 
         return redirect()
@@ -188,6 +192,8 @@ class ProductController extends Controller
             ],
 
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'images' => ['nullable', 'array', 'max:5'],
+            'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
     }
 
@@ -211,6 +217,27 @@ class ProductController extends Controller
             'image.image' => 'File harus berupa gambar.',
             'image.mimes' => 'Format foto harus jpg, jpeg, png, atau webp.',
             'image.max' => 'Ukuran foto maksimal 2 MB.',
+            'images.max' => 'Maksimal unggah 5 foto produk.',
+            'images.*.image' => 'Setiap file harus berupa gambar.',
+            'images.*.mimes' => 'Format foto harus jpg, jpeg, png, atau webp.',
+            'images.*.max' => 'Ukuran tiap foto maksimal 4 MB.',
         ];
+    }
+
+    private function storeAdditionalImages(Request $request, Product $product): void
+    {
+        $nextSortOrder = (int) $product->images()->max('sort_order') + 1;
+
+        foreach ($request->file('images', []) as $file) {
+            $path = $file->store('products', 'public');
+            $product->images()->create([
+                'path' => $path,
+                'sort_order' => $nextSortOrder++,
+            ]);
+
+            if (blank($product->image)) {
+                $product->update(['image' => $path]);
+            }
+        }
     }
 }
