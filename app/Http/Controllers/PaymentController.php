@@ -124,6 +124,49 @@ class PaymentController extends Controller
         return to_route('orders.show', $order)->with('success', 'QRIS lama telah dibatalkan. Klik Tampilkan QRIS untuk membuat QRIS demo yang baru.');
     }
 
+    public function completeDemoPayment(Order $order): RedirectResponse
+    {
+        abort_unless(app()->environment(['local', 'testing']), 404);
+
+        Gate::authorize('submitPayment', $order);
+
+        $payment = $order->payment;
+
+        if ($payment?->status !== PaymentStatus::Pending || $payment->method !== 'qris') {
+            return back()->with('error', 'Pembayaran demo ini sudah tidak dapat diproses.');
+        }
+
+        $transactionId = 'demo-qris-'.bin2hex(random_bytes(8));
+
+        try {
+            $this->markAsPaid(
+                $order,
+                PaymentStatus::Pending,
+                null,
+                $transactionId,
+                [
+                    'gateway' => 'local_demo',
+                    'gateway_order_id' => 'DEMO-'.$order->id.'-'.strtoupper(bin2hex(random_bytes(4))),
+                    'gateway_token' => null,
+                    'gateway_redirect_url' => null,
+                    'gateway_transaction_id' => $transactionId,
+                    'gateway_response' => [
+                        'transaction_status' => 'settlement',
+                        'transaction_id' => $transactionId,
+                        'payment_type' => 'qris_demo',
+                        'status_code' => '200',
+                        'gross_amount' => number_format((float) $order->total, 2, '.', ''),
+                        'settlement_time' => now()->toDateTimeString(),
+                    ],
+                ],
+            );
+        } catch (HttpException) {
+            return back()->with('error', 'Status pesanan sudah berubah. Muat ulang halaman untuk melihat status terbaru.');
+        }
+
+        return to_route('orders.show', $order)->with('success', 'Pembayaran demo berhasil. Pesanan dapat dilanjutkan untuk mengaudit alur penjual dan pembeli.');
+    }
+
     public function syncGatewayStatus(Order $order, MidtransGateway $midtrans): RedirectResponse
     {
         Gate::authorize('submitPayment', $order);

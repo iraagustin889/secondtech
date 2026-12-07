@@ -105,6 +105,17 @@
                 </section>
             @endif
 
+            @if ($viewerIsBuyer && $order->status->value === 'pending_payment' && $order->payment?->method === 'qris' && $canCompleteDemoPayment)
+                <section class="rounded-xl border border-violet-200 bg-violet-50 p-5">
+                    <h2 class="font-bold text-violet-900">Mode audit lokal</h2>
+                    <p class="mt-2 text-sm text-violet-800">Tandai QRIS sebagai berhasil untuk menguji alur penjual, pengiriman, pengembalian, dan ulasan. Tidak ada dana nyata yang diproses.</p>
+                    <form method="POST" action="{{ route('orders.payment.demo-complete', $order) }}" class="mt-3">
+                        @csrf
+                        <button class="w-full rounded bg-violet-700 px-4 py-2 font-medium text-white hover:bg-violet-800">Selesaikan pembayaran demo</button>
+                    </form>
+                </section>
+            @endif
+
             @if ($viewerIsAdmin && $order->status->value === 'pending_payment' && $order->payment?->status->value === 'submitted')
                 <form method="POST" action="{{ route('admin.orders.payment.confirm', $order) }}">@csrf<button class="w-full rounded bg-green-600 px-4 py-2 font-medium text-white">Konfirmasi pembayaran</button></form>
             @endif

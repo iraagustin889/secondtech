@@ -192,6 +192,26 @@ class MidtransPaymentGatewayTest extends TestCase
         ]);
     }
 
+    public function test_buyer_can_complete_qris_payment_in_local_audit_mode(): void
+    {
+        [$buyer, $order, $payment] = $this->makePendingOrder('qris');
+
+        $this->actingAs($buyer)
+            ->post(route('orders.payment.demo-complete', $order))
+            ->assertRedirectToRoute('orders.show', $order)
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('payments', [
+            'id' => $payment->id,
+            'status' => PaymentStatus::Paid->value,
+            'gateway' => 'local_demo',
+        ]);
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'status' => OrderStatus::Paid->value,
+        ]);
+    }
+
     public function test_midtrans_refund_is_sent_using_the_provider_transaction_id(): void
     {
         [, $order, $payment] = $this->makePendingOrder('qris');
