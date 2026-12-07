@@ -91,6 +91,10 @@
                             @csrf
                             <button class="w-full rounded border border-blue-600 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50">Saya sudah bayar — cek status Midtrans</button>
                         </form>
+                        <form method="POST" action="{{ route('orders.payment.gateway.restart', $order) }}" class="mt-2">
+                            @csrf
+                            <button class="w-full rounded border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Buat QRIS baru</button>
+                        </form>
                         <p class="mt-2 text-xs text-gray-500">Gunakan setelah menyelesaikan QRIS Sandbox. Ini mengecek Midtrans langsung bila webhook localhost belum tersedia.</p>
                     @endif
                 </section>

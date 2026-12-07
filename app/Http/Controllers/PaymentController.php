@@ -102,6 +102,28 @@ class PaymentController extends Controller
         return redirect()->away($transaction['redirect_url']);
     }
 
+    public function restartGateway(Order $order): RedirectResponse
+    {
+        Gate::authorize('submitPayment', $order);
+
+        $payment = $order->payment;
+
+        if ($payment?->status !== PaymentStatus::Pending || $payment->method !== 'qris' || $payment->gateway !== 'midtrans') {
+            return back()->with('error', 'QRIS ini tidak dapat dibuat ulang.');
+        }
+
+        $payment->update([
+            'gateway' => null,
+            'gateway_order_id' => null,
+            'gateway_token' => null,
+            'gateway_redirect_url' => null,
+            'gateway_transaction_id' => null,
+            'gateway_response' => null,
+        ]);
+
+        return to_route('orders.show', $order)->with('success', 'QRIS lama telah dibatalkan. Klik Tampilkan QRIS untuk membuat QRIS demo yang baru.');
+    }
+
     public function syncGatewayStatus(Order $order, MidtransGateway $midtrans): RedirectResponse
     {
         Gate::authorize('submitPayment', $order);

@@ -48,8 +48,9 @@ class MidtransGateway
                             'country_code' => 'IDN',
                         ],
                     ],
-                    // QRIS Universal adalah satu-satunya metode digital di checkout.
-                    'enabled_payments' => ['qris'],
+                    // Snap menampilkan QRIS melalui channel GoPay. Di layar desktop,
+                    // Midtrans menyajikannya sebagai QR yang dapat diuji di Sandbox.
+                    'enabled_payments' => ['gopay'],
                     'callbacks' => [
                         'finish' => route('orders.show', $order),
                     ],

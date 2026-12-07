@@ -52,7 +52,7 @@ class MidtransPaymentGatewayTest extends TestCase
 
         Http::assertSent(fn (Request $request): bool => $request->url() === 'https://app.sandbox.midtrans.com/snap/v1/transactions'
             && $request['transaction_details']['gross_amount'] === (int) $order->total
-            && $request['enabled_payments'] === ['qris']);
+            && $request['enabled_payments'] === ['gopay']);
     }
 
     public function test_valid_midtrans_notification_releases_the_order_to_escrow_processing(): void
@@ -162,6 +162,33 @@ class MidtransPaymentGatewayTest extends TestCase
         $this->assertDatabaseHas('payments', [
             'id' => $payment->id,
             'status' => PaymentStatus::Pending->value,
+        ]);
+    }
+
+    public function test_buyer_can_regenerate_a_pending_qris_transaction(): void
+    {
+        [$buyer, $order, $payment] = $this->makePendingOrder('qris');
+        $payment->update([
+            'gateway' => 'midtrans',
+            'gateway_order_id' => 'ST-ORDER-RESTART',
+            'gateway_token' => 'snap-token',
+            'gateway_redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/snap-token',
+            'gateway_transaction_id' => 'midtrans-transaction',
+            'gateway_response' => ['transaction_status' => 'pending'],
+        ]);
+
+        $this->actingAs($buyer)
+            ->post(route('orders.payment.gateway.restart', $order))
+            ->assertRedirectToRoute('orders.show', $order)
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('payments', [
+            'id' => $payment->id,
+            'gateway' => null,
+            'gateway_order_id' => null,
+            'gateway_token' => null,
+            'gateway_redirect_url' => null,
+            'gateway_transaction_id' => null,
         ]);
     }
 
