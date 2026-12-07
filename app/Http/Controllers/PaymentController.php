@@ -59,6 +59,10 @@ class PaymentController extends Controller
     {
         Gate::authorize('verifyPayment', $order);
 
+        if ($order->status !== OrderStatus::PendingPayment || $order->payment?->status !== PaymentStatus::Submitted) {
+            return to_route('admin.payments.index')->with('error', 'Pembayaran ini sudah diproses atau belum dikirim oleh pembeli.');
+        }
+
         $this->markAsPaid($order, PaymentStatus::Submitted, auth()->id());
 
         return to_route('orders.show', $order)->with('success', 'Pembayaran dikonfirmasi. Pesanan siap diproses penjual.');
@@ -157,6 +161,10 @@ class PaymentController extends Controller
     public function reject(RejectPaymentRequest $request, Order $order): RedirectResponse
     {
         Gate::authorize('verifyPayment', $order);
+
+        if ($order->status !== OrderStatus::PendingPayment || $order->payment?->status !== PaymentStatus::Submitted) {
+            return to_route('admin.payments.index')->with('error', 'Pembayaran ini sudah diproses atau belum dikirim oleh pembeli.');
+        }
 
         $reason = $request->validated('failure_reason');
 

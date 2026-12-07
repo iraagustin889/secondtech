@@ -4,7 +4,11 @@
 @section('heading', 'Verifikasi Pembayaran')
 
 @section('content')
-    <p class="mb-4 text-sm text-gray-600">Daftar ini hanya menampilkan pembayaran transfer yang sudah dikirim pembeli dan masih menunggu keputusan admin.</p>
+    <p class="mb-4 text-sm text-gray-600">Daftar ini hanya menampilkan pembayaran manual lama yang sudah dikirim pembeli dan masih menunggu keputusan admin. Pembayaran QRIS Midtrans diverifikasi otomatis oleh webhook.</p>
+
+    @if (session('error'))
+        <div class="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ session('error') }}</div>
+    @endif
 
     <div class="overflow-x-auto rounded-lg border bg-white">
         <table class="min-w-full text-sm">

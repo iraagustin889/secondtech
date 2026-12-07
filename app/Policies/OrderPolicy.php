@@ -32,9 +32,9 @@ class OrderPolicy
 
     public function verifyPayment(User $user, Order $order): bool
     {
-        return $user->isAdmin()
-            && $order->status === OrderStatus::PendingPayment
-            && $order->payment?->status === PaymentStatus::Submitted;
+        // Status pembayaran divalidasi di controller agar admin mendapat
+        // pesan yang jelas ketika transaksi sudah berubah, bukan 403.
+        return $user->isAdmin();
     }
 
     public function processFulfillment(User $user, Order $order): bool

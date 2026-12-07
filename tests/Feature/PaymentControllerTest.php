@@ -61,4 +61,16 @@ class PaymentControllerTest extends TestCase
             ->post(route('admin.orders.payment.confirm', $order))
             ->assertForbidden();
     }
+
+    public function test_admin_gets_a_clear_message_when_a_payment_is_no_longer_waiting_for_verification(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $order = Order::factory()->create(['status' => OrderStatus::Paid]);
+        Payment::create(['order_id' => $order->id, 'method' => 'qris', 'status' => PaymentStatus::Paid]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.orders.payment.confirm', $order))
+            ->assertRedirectToRoute('admin.payments.index')
+            ->assertSessionHas('error');
+    }
 }
