@@ -70,6 +70,7 @@ class PaymentController extends Controller
 
     public function startGateway(Order $order, MidtransGateway $midtrans): RedirectResponse
     {
+        abort_if(config('app.demo_mode'), 404);
         Gate::authorize('submitPayment', $order);
 
         $payment = $order->payment;
@@ -104,6 +105,7 @@ class PaymentController extends Controller
 
     public function restartGateway(Order $order): RedirectResponse
     {
+        abort_if(config('app.demo_mode'), 404);
         Gate::authorize('submitPayment', $order);
 
         $payment = $order->payment;
@@ -126,7 +128,7 @@ class PaymentController extends Controller
 
     public function completeDemoPayment(Order $order): RedirectResponse
     {
-        abort_unless(app()->environment(['local', 'testing']) && ! config('services.midtrans.is_production'), 404);
+        abort_unless((app()->environment(['local', 'testing']) || config('app.demo_mode')) && ! config('services.midtrans.is_production'), 404);
 
         Gate::authorize('submitPayment', $order);
 
@@ -173,6 +175,7 @@ class PaymentController extends Controller
 
     public function syncGatewayStatus(Order $order, MidtransGateway $midtrans): RedirectResponse
     {
+        abort_if(config('app.demo_mode'), 404);
         Gate::authorize('submitPayment', $order);
 
         $payment = $order->payment;
@@ -227,6 +230,7 @@ class PaymentController extends Controller
 
     public function midtransNotification(Request $request, MidtransGateway $midtrans): JsonResponse
     {
+        abort_if(config('app.demo_mode'), 404);
         $payload = $request->json()->all();
 
         if (! is_array($payload) || ! $midtrans->hasValidSignature($payload)) {

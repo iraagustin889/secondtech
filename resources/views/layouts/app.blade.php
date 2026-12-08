@@ -7,6 +7,9 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-[#f7f9fc] text-slate-800 antialiased">
+    @if (config('app.demo_mode'))
+        <div class="bg-amber-100 px-4 py-2 text-center text-sm font-bold text-amber-950">DEMO: transaksi dan pembayaran hanya simulasi, tidak ada uang yang diproses.</div>
+    @endif
     @php
         $navActive = 'border-b-2 border-[#1257d6] pb-1 font-bold text-[#1257d6]';
         $navIdle = 'border-b-2 border-transparent pb-1 hover:text-[#1257d6]';

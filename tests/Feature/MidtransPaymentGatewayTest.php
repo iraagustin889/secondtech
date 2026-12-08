@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\Shipping;
 use App\Models\User;
 use App\Services\MidtransGateway;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -244,6 +245,42 @@ class MidtransPaymentGatewayTest extends TestCase
     {
         [$buyer, $order, $payment] = $this->makePendingOrder('qris');
         config()->set('services.midtrans.is_production', true);
+
+        $this->actingAs($buyer)->post(route('orders.payment.demo-complete', $order))->assertNotFound();
+
+        $this->assertDatabaseHas('payments', ['id' => $payment->id, 'status' => PaymentStatus::Pending->value]);
+    }
+
+    public function test_hosted_demo_displays_and_processes_simulated_payment_without_real_gateway(): void
+    {
+        app()['env'] = 'production';
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        config()->set('app.demo_mode', true);
+        [$buyer, $order, $payment] = $this->makePendingOrder('qris');
+
+        $this->actingAs($buyer)->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSee('Simulasikan pembayaran berhasil')
+            ->assertSee('Tidak ada uang yang diproses');
+
+        $this->actingAs($buyer)->post(route('orders.payment.gateway', $order))->assertNotFound();
+        $this->actingAs($buyer)->post(route('orders.payment.demo-complete', $order))
+            ->assertRedirectToRoute('orders.show', $order);
+
+        $this->assertDatabaseHas('payments', [
+            'id' => $payment->id,
+            'status' => PaymentStatus::Paid->value,
+            'gateway' => 'local_demo',
+        ]);
+    }
+
+    public function test_hosted_demo_cannot_complete_payment_when_midtrans_is_production(): void
+    {
+        app()['env'] = 'production';
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        config()->set('app.demo_mode', true);
+        config()->set('services.midtrans.is_production', true);
+        [$buyer, $order, $payment] = $this->makePendingOrder('qris');
 
         $this->actingAs($buyer)->post(route('orders.payment.demo-complete', $order))->assertNotFound();
 

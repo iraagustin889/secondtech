@@ -47,8 +47,8 @@ class OrderHistoryController extends Controller
 
         return view('orders.show', [
             'order' => $order->load(['buyer', 'orderItems.product.seller', 'payment.verifier', 'shipping', 'refundRequest.resolver']),
-            'midtransConfigured' => $midtrans->isConfigured(),
-            'canCompleteDemoPayment' => app()->environment(['local', 'testing']) && ! config('services.midtrans.is_production'),
+            'midtransConfigured' => ! config('app.demo_mode') && $midtrans->isConfigured(),
+            'canCompleteDemoPayment' => (app()->environment(['local', 'testing']) || config('app.demo_mode')) && ! config('services.midtrans.is_production'),
         ]);
     }
 
