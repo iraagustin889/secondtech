@@ -212,6 +212,54 @@ class MidtransPaymentGatewayTest extends TestCase
         ]);
     }
 
+    public function test_buyer_sees_qris_demo_for_new_pending_order(): void
+    {
+        [$buyer, $order] = $this->makePendingOrder('qris');
+
+        $this->actingAs($buyer)->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSee('QRIS demo lokal')
+            ->assertSee('Simulasikan pembayaran berhasil')
+            ->assertDontSee('Tampilkan QRIS');
+    }
+
+    public function test_demo_payment_does_not_overwrite_existing_gateway_transaction(): void
+    {
+        [$buyer, $order, $payment] = $this->makePendingOrder('qris');
+        $payment->update(['gateway' => 'midtrans', 'gateway_order_id' => 'ST-EXISTING']);
+
+        $this->actingAs($buyer)->post(route('orders.payment.demo-complete', $order))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('payments', [
+            'id' => $payment->id,
+            'gateway' => 'midtrans',
+            'gateway_order_id' => 'ST-EXISTING',
+            'status' => PaymentStatus::Pending->value,
+        ]);
+    }
+
+    public function test_demo_payment_is_unavailable_with_production_midtrans(): void
+    {
+        [$buyer, $order, $payment] = $this->makePendingOrder('qris');
+        config()->set('services.midtrans.is_production', true);
+
+        $this->actingAs($buyer)->post(route('orders.payment.demo-complete', $order))->assertNotFound();
+
+        $this->assertDatabaseHas('payments', ['id' => $payment->id, 'status' => PaymentStatus::Pending->value]);
+    }
+
+    public function test_other_buyer_cannot_complete_demo_payment(): void
+    {
+        [, $order, $payment] = $this->makePendingOrder('qris');
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('orders.payment.demo-complete', $order))->assertForbidden();
+
+        $this->assertDatabaseHas('payments', ['id' => $payment->id, 'status' => PaymentStatus::Pending->value]);
+    }
+
     public function test_midtrans_refund_is_sent_using_the_provider_transaction_id(): void
     {
         [, $order, $payment] = $this->makePendingOrder('qris');

@@ -66,7 +66,9 @@
                 <h2 class="font-bold">Rincian pembayaran</h2>
                 <dl class="mt-4 space-y-2 text-sm"><div class="flex justify-between"><dt>Subtotal</dt><dd>Rp {{ number_format($order->subtotal, 0, ',', '.') }}</dd></div><div class="flex justify-between"><dt>Biaya pengiriman</dt><dd>Rp {{ number_format($order->shipping_cost, 0, ',', '.') }}</dd></div><div class="flex justify-between"><dt>Biaya layanan</dt><dd>Rp {{ number_format($order->service_fee, 0, ',', '.') }}</dd></div><div class="flex justify-between border-t pt-2 text-base font-bold"><dt>Total</dt><dd>Rp {{ number_format($order->total, 0, ',', '.') }}</dd></div></dl>
                 <p class="mt-4 text-sm text-gray-600">{{ $order->payment?->method === 'cod' ? 'COD — dibayar tunai langsung saat bertemu, tanpa biaya layanan.' : 'QRIS Universal · Status: '.str_replace('_', ' ', $order->payment?->status->value ?? '-') }}</p>
-                @if ($order->payment?->status?->value === 'paid' && ! $order->payment?->released_at)
+                @if ($order->payment?->gateway === 'local_demo')
+                    <p class="mt-2 rounded bg-violet-50 p-2 text-sm text-violet-800">Pembayaran demo lokal. Tidak ada uang yang dibayarkan atau ditahan.</p>
+                @elseif ($order->payment?->status?->value === 'paid' && ! $order->payment?->released_at)
                     <p class="mt-2 rounded bg-blue-50 p-2 text-sm text-blue-800">Dana ditahan aman oleh rekber lokal sampai pembeli mengonfirmasi pesanan selesai.</p>
                 @elseif ($order->payment?->released_at)
                     <p class="mt-2 rounded bg-green-50 p-2 text-sm text-green-800">Transaksi selesai dan dana telah dilepas kepada penjual.</p>
@@ -78,7 +80,23 @@
                 @endif
             </section>
 
-            @if ($viewerIsBuyer && $order->status->value === 'pending_payment' && $order->payment?->method !== 'cod' && $midtransConfigured)
+            @if ($viewerIsBuyer && $order->status->value === 'pending_payment' && $order->payment?->method === 'qris' && $canCompleteDemoPayment && blank($order->payment?->gateway))
+                <section class="rounded-xl border border-violet-200 bg-violet-50 p-5 text-center">
+                    <h2 class="font-bold text-violet-900">QRIS demo lokal</h2>
+                    <p class="mt-2 text-sm text-violet-800">Ilustrasi untuk presentasi. Tidak dapat dipindai atau digunakan untuk membayar.</p>
+                    <svg class="mx-auto mt-4 h-40 w-40 rounded-lg bg-white p-3" viewBox="0 0 100 100" role="img" aria-label="Ilustrasi kode QR demo, tidak dapat dipindai">
+                        <rect width="100" height="100" fill="white"/>
+                        <path fill="#172033" fill-rule="evenodd" d="M2 2h28v28H2zm5 5v18h18V7zm5 5h8v8h-8z M70 2h28v28H70zm5 5v18h18V7zm5 5h8v8h-8z M2 70h28v28H2zm5 5v18h18V75zm5 5h8v8h-8z M36 4h8v8h-8zm12 0h8v16h-8zm12 8h6v12h-6z M35 24h9v10h-9zm14 1h10v8H49zm15 6h7v9h-7z M3 36h11v8H3zm16 0h9v12h-9zm14 3h8v7h-8zm13-1h13v9H46zm18 7h10v10H64zm14-9h18v8H78z M3 49h10v10H3zm17 5h11v10H20zm15-3h8v14h-8zm12 2h12v8H47zm31-3h8v13h-8zm12 0h7v8h-7z M35 70h10v9H35zm15-3h8v10h-8zm13-6h10v14H63zm15 8h18v8H78z M35 85h8v12h-8zm14-3h13v7H49zm0 12h8v4h-8zm15-13h8v16h-8zm13 2h8v8h-8zm12-1h8v16h-8z"/>
+                        <rect x="20" y="41" width="60" height="18" rx="3" fill="white"/><text x="50" y="53" text-anchor="middle" font-size="12" font-weight="bold" fill="#b91c1c">DEMO</text>
+                    </svg>
+                    <p class="mt-3 font-bold text-violet-900">Rp {{ number_format($order->total, 0, ',', '.') }}</p>
+                    <form method="POST" action="{{ route('orders.payment.demo-complete', $order) }}" class="mt-3">
+                        @csrf
+                        <button class="w-full rounded bg-violet-700 px-4 py-2 font-medium text-white hover:bg-violet-800">Simulasikan pembayaran berhasil</button>
+                    </form>
+                    <p class="mt-2 text-xs text-violet-800">Klik tombol untuk melanjutkan audit. Tidak ada uang yang diproses.</p>
+                </section>
+            @elseif ($viewerIsBuyer && $order->status->value === 'pending_payment' && $order->payment?->method !== 'cod' && $midtransConfigured)
                 <section class="rounded-xl border border-blue-200 bg-white p-5">
                     <h2 class="font-bold">Bayar dengan QRIS Universal</h2>
                     <p class="mt-2 text-sm text-gray-600">Lanjutkan ke QRIS. Status pembayaran hanya berubah setelah notifikasi pembayaran tervalidasi.</p>
@@ -105,15 +123,8 @@
                 </section>
             @endif
 
-            @if ($viewerIsBuyer && $order->status->value === 'pending_payment' && $order->payment?->method === 'qris' && $canCompleteDemoPayment)
-                <section class="rounded-xl border border-violet-200 bg-violet-50 p-5">
-                    <h2 class="font-bold text-violet-900">Mode audit lokal</h2>
-                    <p class="mt-2 text-sm text-violet-800">Tandai QRIS sebagai berhasil untuk menguji alur penjual, pengiriman, pengembalian, dan ulasan. Tidak ada dana nyata yang diproses.</p>
-                    <form method="POST" action="{{ route('orders.payment.demo-complete', $order) }}" class="mt-3">
-                        @csrf
-                        <button class="w-full rounded bg-violet-700 px-4 py-2 font-medium text-white hover:bg-violet-800">Selesaikan pembayaran demo</button>
-                    </form>
-                </section>
+            @if ($viewerIsBuyer && $order->status->value === 'pending_payment' && $order->payment?->method === 'qris' && $canCompleteDemoPayment && filled($order->payment?->gateway))
+                <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Pesanan ini sudah memiliki transaksi gateway. Buat pesanan baru untuk menggunakan QRIS demo.</p>
             @endif
 
             @if ($viewerIsAdmin && $order->status->value === 'pending_payment' && $order->payment?->status->value === 'submitted')

@@ -126,7 +126,7 @@ class PaymentController extends Controller
 
     public function completeDemoPayment(Order $order): RedirectResponse
     {
-        abort_unless(app()->environment(['local', 'testing']), 404);
+        abort_unless(app()->environment(['local', 'testing']) && ! config('services.midtrans.is_production'), 404);
 
         Gate::authorize('submitPayment', $order);
 
@@ -134,6 +134,10 @@ class PaymentController extends Controller
 
         if ($payment?->status !== PaymentStatus::Pending || $payment->method !== 'qris') {
             return back()->with('error', 'Pembayaran demo ini sudah tidak dapat diproses.');
+        }
+
+        if (filled($payment->gateway)) {
+            return back()->with('error', 'Pesanan ini memiliki transaksi gateway. Buat pesanan baru untuk menggunakan QRIS demo.');
         }
 
         $transactionId = 'demo-qris-'.bin2hex(random_bytes(8));
@@ -340,6 +344,10 @@ class PaymentController extends Controller
 
             if ($lockedOrder->status !== OrderStatus::PendingPayment || $payment->status !== $expectedPaymentStatus) {
                 abort(422, 'Pembayaran belum siap untuk diproses atau sudah diproses.');
+            }
+
+            if (($extraPaymentData['gateway'] ?? null) === 'local_demo' && filled($payment->gateway)) {
+                abort(422, 'Transaksi gateway sudah dibuat.');
             }
 
             $paymentData = array_merge([
