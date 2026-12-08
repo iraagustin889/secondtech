@@ -39,7 +39,9 @@ class OrderPolicy
 
     public function processFulfillment(User $user, Order $order): bool
     {
-        return $this->isSeller($user, $order) && $order->status === OrderStatus::Paid;
+        return $this->isSeller($user, $order)
+            && $order->status === OrderStatus::Paid
+            && $order->shipping_method === ShippingMethod::Expedition;
     }
 
     public function ship(User $user, Order $order): bool

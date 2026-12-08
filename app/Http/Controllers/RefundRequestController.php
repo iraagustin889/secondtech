@@ -38,7 +38,7 @@ class RefundRequestController extends Controller
 
                 $payment = Payment::query()->where('order_id', $lockedOrder->id)->lockForUpdate()->first();
 
-                if (! in_array($lockedOrder->status, [OrderStatus::Paid, OrderStatus::CodAgreed, OrderStatus::Shipped, OrderStatus::Received], true)
+                if (! in_array($lockedOrder->status, [OrderStatus::Paid, OrderStatus::Processing, OrderStatus::CodAgreed, OrderStatus::Shipped, OrderStatus::Received], true)
                     || $payment?->method !== 'qris'
                     || $payment->status !== PaymentStatus::Paid) {
                     abort(422, 'Pengajuan pengembalian hanya tersedia untuk transaksi QRIS yang dananya masih ditahan rekber.');

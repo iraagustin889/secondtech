@@ -82,6 +82,15 @@ class ShippingControllerTest extends TestCase
         $this->assertDatabaseHas('products', ['id' => $product->id, 'status' => 'sold']);
     }
 
+    public function test_direct_handover_order_cannot_be_processed_as_expedition(): void
+    {
+        [, $seller, , $order] = $this->makeOrder(OrderStatus::Paid, ShippingMethod::Cod, 'reserved');
+
+        $this->actingAs($seller)->post(route('seller.orders.process', $order))->assertForbidden();
+
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => OrderStatus::Paid->value]);
+    }
+
     /**
      * @return array{0: User, 1: User, 2: Product, 3: Order}
      */

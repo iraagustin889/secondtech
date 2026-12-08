@@ -46,7 +46,7 @@
                         <div><dt class="text-gray-500">Waktu pertemuan</dt><dd class="font-medium">{{ $order->shipping?->cod_meeting_at?->format('d M Y H:i') ?? '-' }}</dd></div>
                     @endif
                 </dl>
-                @if ($viewerIsBuyer)
+                @if ($viewerIsBuyer || ($viewerIsSeller && $order->shipping_method?->value === 'expedition'))
                     <div class="mt-5 border-t pt-4"><p class="text-sm font-medium">Tujuan</p><p class="mt-1 text-sm text-gray-700">{{ $order->recipient_name }} · {{ $order->recipient_phone }}<br>{{ $order->recipient_address }}<br>{{ $order->recipient_location }}</p></div>
                 @endif
             </div>
@@ -171,7 +171,7 @@
                     <button class="w-full rounded bg-green-600 px-4 py-2 font-medium text-white">Barang sudah saya terima</button>
                 </form>
             @endif
-            @if ($viewerIsBuyer && $order->payment?->method === 'qris' && $order->payment?->status?->value === 'paid' && in_array($order->status->value, ['paid', 'cod_agreed', 'shipped', 'received'], true) && ! $order->refundRequest)
+            @if ($viewerIsBuyer && $order->payment?->method === 'qris' && $order->payment?->status?->value === 'paid' && in_array($order->status->value, ['paid', 'processing', 'cod_agreed', 'shipped', 'received'], true) && ! $order->refundRequest)
                 <section class="rounded-xl border border-amber-200 bg-amber-50 p-5">
                     <h2 class="font-bold text-amber-900">Ajukan pengembalian</h2>
                     <p class="mt-1 text-sm text-amber-800">Laporkan masalah sebelum atau sesudah serah-terima. Dana QRIS tetap ditahan selama admin memeriksa pengajuan.</p>

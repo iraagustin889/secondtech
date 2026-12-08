@@ -75,6 +75,19 @@ class AdminPaymentManagementTest extends TestCase
             ->assertSee('Nominal transfer tidak sesuai.');
     }
 
+    public function test_rejected_payment_restores_stock_when_product_is_still_active(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        [$order, $product] = $this->submittedPayment();
+        $product->update(['stock' => 2, 'status' => 'active']);
+
+        $this->actingAs($admin)->post(route('admin.orders.payment.reject', $order), [
+            'failure_reason' => 'Nominal transfer tidak sesuai.',
+        ])->assertRedirectToRoute('admin.payments.index');
+
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 3, 'status' => 'active']);
+    }
+
     /**
      * @return array{0: Order, 1: Product, 2: Payment}
      */

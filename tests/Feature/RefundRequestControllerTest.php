@@ -63,6 +63,25 @@ class RefundRequestControllerTest extends TestCase
         Storage::disk('public')->assertExists($path);
     }
 
+    public function test_buyer_can_request_refund_while_order_is_being_processed(): void
+    {
+        [$buyer, $admin, , $order] = $this->makeShippedOrder();
+        $order->update(['status' => OrderStatus::Processing]);
+
+        $this->actingAs($buyer)->get(route('orders.show', $order))->assertOk()->assertSee('Ajukan pengembalian');
+        $this->actingAs($buyer)->post(route('orders.refund-requests.store', $order), [
+            'reason' => 'Barang tidak sesuai',
+            'description' => 'Barang yang ditawarkan tidak sesuai deskripsi.',
+        ])->assertRedirectToRoute('orders.show', $order);
+
+        $refund = $order->refundRequest()->firstOrFail();
+        $this->actingAs($admin)->post(route('admin.refund-requests.reject', $refund), [
+            'resolution_note' => 'Pengajuan belum memenuhi persyaratan.',
+        ])->assertRedirectToRoute('admin.refund-requests.index');
+
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => OrderStatus::Processing->value]);
+    }
+
     /** @return array{0: User, 1: User, 2: Product, 3: Order} */
     private function makeShippedOrder(): array
     {

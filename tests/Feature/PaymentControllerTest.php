@@ -47,6 +47,10 @@ class PaymentControllerTest extends TestCase
             ->post(route('admin.orders.payment.confirm', $order))
             ->assertRedirectToRoute('orders.show', $order);
 
+        $this->actingAs($admin)->get(route('orders.show', $order))->assertOk();
+
+        $this->actingAs($admin)->post(route('orders.cancel', $order), ['reason' => 'Berubah pikiran'])->assertForbidden();
+
         $this->assertDatabaseHas('payments', ['order_id' => $order->id, 'status' => PaymentStatus::Paid->value, 'verified_by' => $admin->id]);
         $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => OrderStatus::Paid->value]);
         $this->assertDatabaseHas('products', ['id' => $product->id, 'status' => 'reserved']);

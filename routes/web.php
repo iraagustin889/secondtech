@@ -61,6 +61,7 @@ Route::post('/payments/midtrans/notification', [PaymentController::class, 'midtr
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('/orders/{order}', [OrderHistoryController::class, 'show'])->name('orders.show');
 });
 
 // Transaksi pembeli: admin dilarang (hanya monitoring)
@@ -79,7 +80,6 @@ Route::middleware(['auth', DenyAdmin::class])->group(function () {
     Route::get('/products/{product}/shipping/quotes', [CheckoutController::class, 'quotes'])->name('checkout.shipping.quotes');
 
     Route::get('/orders', [OrderHistoryController::class, 'index'])->name('orders.index');
-    Route::get('/orders/{order}', [OrderHistoryController::class, 'show'])->name('orders.show');
     Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
     Route::post('/orders/{order}/cancel', [OrderHistoryController::class, 'cancel'])->name('orders.cancel');
     Route::post('/orders/{order}/refund-requests', [RefundRequestController::class, 'store'])->name('orders.refund-requests.store');
