@@ -10,7 +10,7 @@
         $paymentMethodLabel = $order->payment?->methodLabel() ?? '-';
         $orderStatusLabel = match ($order->status->value) {
             'pending_payment' => 'Menunggu pembayaran QRIS',
-            'paid' => 'QRIS dibayar — tunggu jadwal pertemuan',
+            'paid' => $order->shipping_method?->value === 'expedition' ? 'QRIS dibayar — menunggu penjual memproses' : 'QRIS dibayar — tunggu jadwal pertemuan',
             'cod_requested' => 'Menunggu jadwal COD',
             'cod_agreed' => 'Jadwal serah-terima disepakati',
             'completed' => 'Transaksi selesai',
@@ -70,13 +70,15 @@
                     <p class="mt-2 rounded bg-violet-50 p-2 text-sm text-violet-800">Pembayaran demo lokal. Tidak ada uang yang dibayarkan atau ditahan.</p>
                 @elseif ($order->payment?->status?->value === 'paid' && ! $order->payment?->released_at)
                     <p class="mt-2 rounded bg-blue-50 p-2 text-sm text-blue-800">Dana ditahan aman oleh rekber lokal sampai pembeli mengonfirmasi pesanan selesai.</p>
+                @elseif ($order->payment?->released_at && $order->payment?->method === 'cod')
+                    <p class="mt-2 rounded bg-green-50 p-2 text-sm text-green-800">Transaksi COD telah selesai dan pembayaran dilakukan langsung kepada penjual.</p>
                 @elseif ($order->payment?->released_at)
                     <p class="mt-2 rounded bg-green-50 p-2 text-sm text-green-800">Transaksi selesai dan dana telah dilepas kepada penjual.</p>
                 @elseif ($order->payment?->status?->value === 'refunded')
                     <p class="mt-2 rounded bg-amber-50 p-2 text-sm text-amber-800">Dana telah dikembalikan melalui alur pengembalian lokal.</p>
                 @endif
                 @if ($order->payment?->failure_reason)
-                    <p class="mt-2 rounded bg-red-50 p-2 text-sm text-red-700">Alasan pembayaran ditolak: {{ $order->payment->failure_reason }}</p>
+                    <p class="mt-2 rounded bg-red-50 p-2 text-sm text-red-700">Keterangan pembayaran: {{ $order->payment->failure_reason }}</p>
                 @endif
             </section>
 

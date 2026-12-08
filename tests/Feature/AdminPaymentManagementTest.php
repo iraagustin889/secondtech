@@ -71,7 +71,7 @@ class AdminPaymentManagementTest extends TestCase
         $this->actingAs($order->buyer)
             ->get(route('orders.show', $order))
             ->assertOk()
-            ->assertSee('Alasan pembayaran ditolak')
+            ->assertSee('Keterangan pembayaran')
             ->assertSee('Nominal transfer tidak sesuai.');
     }
 

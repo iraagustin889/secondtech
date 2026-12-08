@@ -27,7 +27,7 @@
                 <span>SECONDTECH</span>
             </a>
 
-            <nav class="hidden items-center gap-5 text-sm font-medium text-slate-600 lg:flex">
+            <nav class="hidden items-center gap-5 whitespace-nowrap text-sm font-medium text-slate-600 xl:flex">
                 @auth
                     @unless (auth()->user()->isAdmin())
                         <a href="{{ route('catalog.index') }}" class="{{ request()->routeIs('catalog.index', 'products.*') ? $navActive : $navIdle }}">Beranda</a>
@@ -44,7 +44,7 @@
                 @endauth
             </nav>
 
-            <form method="GET" action="{{ route('products.index') }}" class="hidden min-w-0 flex-1 md:block">
+            <form method="GET" action="{{ route('products.index') }}" class="hidden min-w-0 flex-1 xl:block">
                 <label for="global-search" class="sr-only">Cari produk</label>
                 <div class="relative mx-auto max-w-lg xl:max-w-xl">
                     <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base text-slate-400">⌕</span>
@@ -52,7 +52,7 @@
                 </div>
             </form>
 
-            <div class="ml-auto flex items-center gap-2 text-sm">
+            <div class="ml-auto flex shrink-0 items-center gap-2 text-sm">
                 @auth
                     @if (auth()->user()->isAdmin())
                         <a href="{{ route('admin.dashboard') }}" class="rounded-xl px-4 py-2.5 font-semibold text-[#1257d6] hover:bg-blue-50">Admin</a>
@@ -73,7 +73,7 @@
                         @endif
                         <span class="hidden max-w-28 truncate font-medium text-slate-700 2xl:block">{{ auth()->user()->name }}</span>
                     </a>
-                    <form method="POST" action="{{ route('logout') }}" class="hidden 2xl:block">
+                    <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="rounded-xl px-3 py-3 text-slate-500 hover:bg-red-50 hover:text-red-600">Keluar</button>
                     </form>
@@ -87,12 +87,13 @@
 
     @auth
         @unless (auth()->user()->isAdmin())
-            <nav class="overflow-x-auto border-b border-slate-200 bg-white lg:hidden" aria-label="Navigasi utama">
+            <nav class="overflow-x-auto border-b border-slate-200 bg-white xl:hidden" aria-label="Navigasi utama">
                 <div class="mx-auto flex min-w-max max-w-7xl gap-5 px-4 py-3 text-sm font-semibold text-slate-600">
                     <a href="{{ route('catalog.index') }}" class="{{ request()->routeIs('catalog.index', 'products.*') ? 'text-[#1257d6]' : '' }}">Beranda</a>
                     <a href="{{ route('orders.index') }}" class="{{ request()->routeIs('orders.*') ? 'text-[#1257d6]' : '' }}">Pesanan Saya</a>
                     <a href="{{ route('seller.products.index') }}" class="{{ request()->routeIs('seller.products.*') ? 'text-[#1257d6]' : '' }}">Produk Saya</a>
                     <a href="{{ route('seller.orders.index') }}" class="{{ request()->routeIs('seller.orders.*') ? 'text-[#1257d6]' : '' }}">Penjualan Saya</a>
+                    <a href="{{ route('seller.notifications.index') }}" class="{{ request()->routeIs('seller.notifications.*') ? 'text-[#1257d6]' : '' }}">Notifikasi</a>
                     <a href="{{ route('chats.index') }}" class="{{ request()->routeIs('chats.*') ? 'text-[#1257d6]' : '' }}">
                         Pesan
                         @if ($unreadChatCount) ({{ $unreadChatCount }}) @endif
