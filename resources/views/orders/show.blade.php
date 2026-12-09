@@ -231,4 +231,27 @@
             
         </aside>
     </div>
+        <script>
+        document.querySelectorAll('aside form').forEach(function (form) {
+            form.addEventListener('submit', function () {
+                const btn = form.querySelector('button:not([type="button"])');
+                if (!btn) return;
+                // tunda sedikit supaya data form tetap terkirim, lalu kunci tombolnya
+                setTimeout(function () {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-60', 'cursor-not-allowed');
+                }, 0);
+            });
+        });
+
+        // kalau pengguna menekan tombol Back, tombol dibuka lagi
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) {
+                document.querySelectorAll('aside form button').forEach(function (b) {
+                    b.disabled = false;
+                    b.classList.remove('opacity-60', 'cursor-not-allowed');
+                });
+            }
+        });
+    </script>
 @endsection
