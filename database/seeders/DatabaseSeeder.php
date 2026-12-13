@@ -32,7 +32,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Pembeli Demo',
             'email' => 'buyer@secondtech.test',
             'password' => Hash::make('password'),
-            'role' => 'buyer',
+            'role' => 'seller',
             'is_active' => true,
         ]);
 
